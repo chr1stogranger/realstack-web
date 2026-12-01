@@ -248,42 +248,15 @@ function useFounderSpots() {
   return spots
 }
 
-/* The counter in the founder offer: the number rolls down from the cap to
-   what is left when it scrolls into view, and one pip per spot fills in for
-   the ones already taken. */
+/* The founder offer's headline number: how many spots are left, as big as
+   the box allows. No animation: the number is the message. */
 function FounderSpots({ spots }) {
-  const ref = useRef(null)
-  const [seen, setSeen] = useState(false)
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return undefined
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setSeen(true); io.disconnect() } }, { threshold: 0.6 })
-    io.observe(el)
-    return () => io.disconnect()
-  }, [])
-  const { remaining, cap } = spots
-  const taken = cap - remaining
-  const width = String(cap).length
-  const digits = String(seen ? remaining : cap).padStart(width, ' ').split('')
+  const one = spots.remaining === 1
   return (
-    <div className={`spots${seen ? ' is-seen' : ''}`} ref={ref}>
-      <p className="spots-line">
-        <span className="sr-only">{remaining} of {cap} founder spots left.</span>
-        <span className="spots-num" aria-hidden="true">
-          {digits.map((ch, i) => (
-            <span key={i} className={`spots-digit${ch === ' ' ? ' blank' : ''}`}>
-              <span style={{ transform: `translateY(-${(ch === ' ' ? 0 : Number(ch)) * 10}%)` }}>
-                {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => <i key={n}>{n}</i>)}
-              </span>
-            </span>
-          ))}
-        </span>
-        <span aria-hidden="true">of {cap} founder {remaining === 1 ? 'spot' : 'spots'} left</span>
-      </p>
-      <div className="spots-pips" aria-hidden="true">
-        {Array.from({ length: cap }, (_, i) => <span key={i} className={i < taken ? 'taken' : ''} style={{ '--i': i }} />)}
-      </div>
-    </div>
+    <p className="spots">
+      <strong>{spots.remaining}</strong>
+      <span>founder {one ? 'spot' : 'spots'}{' '}<br />left</span>
+    </p>
   )
 }
 
@@ -354,6 +327,10 @@ export default function App() {
   // Founder offer: open by date, and (once Ops answers) while spots remain.
   const spots = useFounderSpots()
   const founderOn = founderOpen() && (!spots || spots.open)
+  // The count shows only once someone has taken a spot, and never with the
+  // total: a full "25 left" would tell visitors nobody has claimed one yet
+  // (Chris, 2026-12-01). Until then the offer reads as it always has.
+  const spotsShown = founderOn && spots && spots.remaining < spots.cap ? spots : null
 
   const openSignup = (plan, e) => {
     if (e) e.preventDefault()
@@ -476,7 +453,7 @@ export default function App() {
           <div className="hero-badges">
             <div className="hero-chip"><div className="dot"></div>4 Live.</div>
             <div className="hero-chip"><div className="dot" style={{background:'var(--accent)'}}></div>Built by a Broker</div>
-            {founderOn && spots && (
+            {spotsShown && (
               <a href="#pricing" onClick={(e) => scrollTo('pricing', e)} className="hero-chip hero-chip-link"><div className="dot" style={{background:'var(--navy)'}}></div>{spots.remaining} founder {spots.remaining === 1 ? 'spot' : 'spots'} left at $99<I.ArrowRight s={12} /></a>
             )}
           </div>
@@ -584,11 +561,11 @@ export default function App() {
             <p className="section-desc animate delay-2">A mortgage CRM and a borrower calculator app in one plan. No setup fees. No per-loan fees. Two assistant seats included.</p>
           </div>
           {founderOn && <div className="founder-offer animate delay-2">
-            <div>
+            {spotsShown && <FounderSpots spots={spotsShown} />}
+            <div className="founder-offer-copy">
               <div className="label">FOUNDING MEMBER OFFER</div>
               <p className="founder-offer-title"><strong>$99/mo</strong> for Ops + Blueprint, locked in for as long as you stay subscribed.</p>
-              {spots && <FounderSpots spots={spots} />}
-              <p className="founder-offer-desc">{spots ? 'After that it is $179/mo. The offer ends March 31, 2027. Try it free for 14 days.' : 'Open to the first 25 loan officers, through March 31, 2027. Try it free for 14 days.'}</p>
+              <p className="founder-offer-desc">{spotsShown ? `When ${spots.remaining === 1 ? 'it is' : 'they are'} gone, the price is $179/mo. The offer ends March 31, 2027. Try it free for 14 days.` : 'Open to the first 25 loan officers, through March 31, 2027. Try it free for 14 days.'}</p>
             </div>
             <a href="#pricing" onClick={(e) => openSignup('founder', e)} className="btn btn-accent">Claim a founder spot <I.ArrowRight /></a>
           </div>}
