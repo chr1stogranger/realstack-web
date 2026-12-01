@@ -4,8 +4,9 @@ import './Flow.css'
 /* ───────────────────────────────────────────────────────────────────────────
    "Follow one borrower through the stack": the scroll-driven flow section.
 
-   One house builds itself as the page scrolls: it rides down the middle of
-   the section (pinned, so it stays in view) and gains a stage each time a
+   A curved path runs down the section through a numbered node per stop and
+   is drawn as far as the page has scrolled. One house rides along it (pinned,
+   so it stays in view, swaying with the curve) and gains a stage each time a
    stop crosses the reading line at 60% of the viewport: a For Sale sign,
    plans, lot, foundation, framing, walls and roof, keys, and after the
    refinance a stack of savings. When a stop is reached, its product scene also plays once. The
@@ -465,8 +466,16 @@ function House({ stage, instant }) {
   )
 }
 
+// One color per node down the path, then back to Blueprint blue where the house comes to rest.
+const THREAD = [...STEPS.map((s) => s.color), BP.color]
+
 export default function Flow({ onTrial }) {
   const trackRef = useRef(null)
+  const svgRef = useRef(null)
+  const baseRef = useRef(null)
+  const progRef = useRef(null)
+  const gradRef = useRef(null)
+  const geo = useRef(null)   // the curved path's geometry (desktop only)
   const marks = useRef([])
   const [reduced, setReduced] = useState(() => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [armed, setArmed] = useState(false)
@@ -483,19 +492,73 @@ export default function Flow({ onTrial }) {
 
   useLayoutEffect(() => {
     const track = trackRef.current
-    if (!track) return undefined
+    const prog = progRef.current
+    if (!track || !prog) return undefined
     setArmed(!reduced)
     setLive(false)
-    if (reduced) return undefined
-    // The first armed paint snaps the house to its stage; only later changes animate.
-    let raf2 = requestAnimationFrame(() => { raf2 = requestAnimationFrame(() => setLive(true)) })
 
-    const measure = () => {
-      const top = track.getBoundingClientRect().top
-      marks.current = [...track.querySelectorAll('[data-flow-mark]')].map((n) => n.getBoundingClientRect().top - top + MARK)
+    // Where along the path (length and x) a given height is.
+    const at = (g, y) => {
+      const t = g.table
+      let lo = 0
+      let hi = t.length - 1
+      if (y <= t[0].y) return t[0]
+      if (y >= t[hi].y) return t[hi]
+      while (hi - lo > 1) { const m = (lo + hi) >> 1; if (t[m].y <= y) lo = m; else hi = m }
+      const a = t[lo]
+      const b = t[hi]
+      const k = (y - a.y) / Math.max(0.0001, b.y - a.y)
+      return { l: a.l + (b.l - a.l) * k, x: a.x + (b.x - a.x) * k, y }
     }
+
+    // Stops are measured for every layout; the curved path only where its
+    // nodes are on screen (desktop). It runs through each node's real position
+    // with vertical tangents, so it reads as one S-curve.
+    const measure = () => {
+      const r = track.getBoundingClientRect()
+      marks.current = [...track.querySelectorAll('[data-flow-mark]')].map((n) => n.getBoundingClientRect().top - r.top + MARK)
+      const nodes = [...track.querySelectorAll('[data-flow-node]')].filter((n) => n.offsetParent !== null).map((n) => {
+        const b = n.getBoundingClientRect()
+        return { x: b.left - r.left + b.width / 2, y: b.top - r.top + b.height / 2 }
+      })
+      if (nodes.length < 2 || !r.width) { geo.current = null; return }
+      const sx = r.width / 2
+      let path = `M ${sx} 0 C ${sx} ${nodes[0].y * 0.55}, ${nodes[0].x} ${nodes[0].y * 0.45}, ${nodes[0].x} ${nodes[0].y}`
+      for (let i = 1; i < nodes.length; i++) {
+        const a = nodes[i - 1]
+        const b = nodes[i]
+        const k = (b.y - a.y) * 0.5
+        path += ` C ${a.x} ${a.y + k}, ${b.x} ${b.y - k}, ${b.x} ${b.y}`
+      }
+      svgRef.current.setAttribute('viewBox', `0 0 ${r.width} ${r.height}`)
+      baseRef.current.setAttribute('d', path)
+      prog.setAttribute('d', path)
+      const L = prog.getTotalLength()
+      const n = Math.max(2, Math.ceil(L / 6))
+      const table = []
+      for (let i = 0; i <= n; i++) { const l = (L * i) / n; const pt = prog.getPointAtLength(l); table.push({ l, x: pt.x, y: pt.y }) }
+      geo.current = { L, table, cx: sx }
+      gradRef.current.setAttribute('y2', r.height)
+      ;[...gradRef.current.children].forEach((stop, i) => stop.setAttribute('offset', nodes[i] ? nodes[i].y / r.height : 1))
+    }
+
     const update = () => {
-      const y = window.innerHeight * READ_LINE - track.getBoundingClientRect().top
+      const r = track.getBoundingClientRect()
+      const hb = track.querySelector('.hb')
+      const g = geo.current
+      if (g && hb) {
+        // The path is drawn as far as the house, and the house follows its curve.
+        const b = hb.getBoundingClientRect()
+        const p = reduced ? g.table[g.table.length - 1] : at(g, b.top - r.top + b.height / 2)
+        prog.style.strokeDasharray = `${p.l} ${g.L + 10}`
+        prog.style.opacity = p.l < 1 ? 0 : 1
+        // Half the curve's swing: enough to ride it, without leaving the middle column.
+        hb.style.setProperty('--hx', `${((p.x - g.cx) * 0.5).toFixed(1)}px`)
+      } else if (hb) {
+        hb.style.setProperty('--hx', '0px')
+      }
+      if (reduced) return
+      const y = window.innerHeight * READ_LINE - r.top
       let idx = -1
       marks.current.forEach((m, i) => { if (y >= m) idx = i })
       setReached(idx)
@@ -508,6 +571,8 @@ export default function Flow({ onTrial }) {
     ro.observe(track)
     measure()
     update()
+    // The first armed paint snaps the house to its stage; only later changes animate.
+    let raf2 = reduced ? 0 : requestAnimationFrame(() => { raf2 = requestAnimationFrame(() => setLive(true)) })
     window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('resize', onScroll)
     return () => {
@@ -515,7 +580,7 @@ export default function Flow({ onTrial }) {
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', onScroll)
       if (raf) cancelAnimationFrame(raf)
-      cancelAnimationFrame(raf2)
+      if (raf2) cancelAnimationFrame(raf2)
     }
   }, [reduced])
 
@@ -530,6 +595,16 @@ export default function Flow({ onTrial }) {
         </div>
 
         <div className="flow-track" ref={trackRef}>
+          <svg className="flow-path" ref={svgRef} aria-hidden="true" focusable="false" preserveAspectRatio="none">
+            <defs>
+              <linearGradient ref={gradRef} id="flow-thread" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1">
+                {THREAD.map((c, i) => <stop key={i} offset={i / (THREAD.length - 1)} stopColor={c} />)}
+              </linearGradient>
+            </defs>
+            <path ref={baseRef} className="flow-path-base" />
+            <path ref={progRef} className="flow-path-prog" stroke="url(#flow-thread)" />
+          </svg>
+
           <div className="flow-run">
             <div className="flow-rail" aria-hidden="true"><House stage={stage} instant={reduced} /></div>
             <ol className="flow-steps">
@@ -545,6 +620,7 @@ export default function Flow({ onTrial }) {
                         {s.points.map((pt) => <li key={pt}><span className="tick"><Ic.Check s={11} /></span>{pt}</li>)}
                       </ul>
                     </div>
+                    <div className="flow-nodecol"><span className="flow-node" data-flow-node aria-hidden="true">{i + 1}</span></div>
                     <div className="flow-scene"><s.Scene play={play} instant={reduced} /></div>
                   </li>
                 )
@@ -553,6 +629,7 @@ export default function Flow({ onTrial }) {
           </div>
 
           <div className="flow-end" data-flow-mark>
+            <span className="flow-anchor" data-flow-node aria-hidden="true" />
             <div className="flow-end-copy">
               <h3>Then the next one breaks ground.</h3>
               <p>Their refinance opens as a new Blueprint, and the same client moves through the stack a second time. That is how a closed loan becomes a client for life.</p>
