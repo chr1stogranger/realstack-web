@@ -251,11 +251,10 @@ function useFounderSpots() {
 /* The founder offer's headline number: how many spots are left, as big as
    the box allows. No animation: the number is the message. */
 function FounderSpots({ spots }) {
-  const one = spots.remaining === 1
   return (
     <p className="spots">
       <strong>{spots.remaining}</strong>
-      <span>founder {one ? 'spot' : 'spots'}{' '}<br />left</span>
+      <span>{spots.remaining === 1 ? 'spot' : 'spots'}{' '}<br />remaining</span>
     </p>
   )
 }
@@ -330,7 +329,10 @@ export default function App() {
   // The count shows only once someone has taken a spot, and never with the
   // total: a full "25 left" would tell visitors nobody has claimed one yet
   // (Chris, 2026-12-01). Until then the offer reads as it always has.
-  const spotsShown = founderOn && spots && spots.remaining < spots.cap ? spots : null
+  // The pricing box shows the count at any number, 25 included (Chris, 2026-12-01).
+  const spotsBox = founderOn && spots ? spots : null
+  // The hero chip waits until a spot has been taken.
+  const spotsShown = spotsBox && spots.remaining < spots.cap ? spots : null
 
   const openSignup = (plan, e) => {
     if (e) e.preventDefault()
@@ -561,12 +563,13 @@ export default function App() {
             <p className="section-desc animate delay-2">A mortgage CRM and a borrower calculator app in one plan. No setup fees. No per-loan fees. Two assistant seats included.</p>
           </div>
           {founderOn && <div className="founder-offer animate delay-2">
-            {spotsShown && <FounderSpots spots={spotsShown} />}
             <div className="founder-offer-copy">
               <div className="label">FOUNDING MEMBER OFFER</div>
               <p className="founder-offer-title"><strong>$99/mo</strong> for Ops + Blueprint, locked in for as long as you stay subscribed.</p>
-              <p className="founder-offer-desc">{spotsShown ? `When ${spots.remaining === 1 ? 'it is' : 'they are'} gone, the price is $179/mo. The offer ends March 31, 2027. Try it free for 14 days.` : 'Open to the first 25 loan officers, through March 31, 2027. Try it free for 14 days.'}</p>
+              {/* Never "the first 25" beside the count: together they say how many have been claimed. */}
+              <p className="founder-offer-desc">{spotsBox ? 'Then the price is $179/mo. Offer ends March 31, 2027. Try it free for 14 days.' : 'Open to the first 25 loan officers, through March 31, 2027. Try it free for 14 days.'}</p>
             </div>
+            {spotsBox && <FounderSpots spots={spotsBox} />}
             <a href="#pricing" onClick={(e) => openSignup('founder', e)} className="btn btn-accent">Claim a founder spot <I.ArrowRight /></a>
           </div>}
           <div className="pricing-grid">
