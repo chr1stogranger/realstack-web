@@ -1,10 +1,11 @@
 /* ===================================================
    FLOW — "Follow one borrower through the whole stack"
-   A thread (SVG path) runs through one numbered node per step and fills as
-   the page scrolls; each step's product scene plays once when the thread
-   reaches it. Same paper look as the rest of the page: white cards, hairline
-   borders, navy type. The thread is the one colored thing in the section,
-   and it takes each product's color as it passes through.
+   One house rides down the middle of the section, pinned in view, and gains
+   a stage at each stop (plans, lot, foundation, framing, walls and roof,
+   keys, savings); each stop's product scene plays once when it is reached.
+   Same paper look as the rest of the page: white cards, hairline borders,
+   navy type. On phones the house becomes a small chip pinned to the bottom
+   of the screen.
 
    "Before" states live under .flow.is-armed (set by Flow.jsx once it can
    drive them), so without it every scene is simply finished.
@@ -15,39 +16,25 @@
 .flow .section-desc { margin-bottom: 0; }
 
 .flow-track { position: relative; margin-top: 22px; padding-top: 64px; }
-.flow-path { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 0; --head: #3B6BF5; }
-.flow-path-base, .flow-path-prog { fill: none; stroke-width: 4; stroke-linecap: round; }
-.flow-path-base { stroke: #E3E9F2; }
-.flow-head circle { fill: var(--head); stroke: #fff; stroke-width: 3; transition: fill 0.3s; filter: drop-shadow(0 3px 6px rgba(11,37,69,0.28)); }
-.flow-head { transition: opacity 0.2s; }
+.flow-run { position: relative; --hb-h: 232px; }
+/* The rail runs past the last stop, so the finished house comes to rest on top of the closing block. */
+.flow-rail { position: absolute; top: 0; bottom: calc(-1 * var(--hb-h)); left: 50%; width: 200px; margin-left: -100px; pointer-events: none; z-index: 0; }
+.flow-rail::before { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; margin-left: -1px; border-left: 2px dashed #DCE3EE; }
 
 .flow-steps { list-style: none; position: relative; z-index: 1; }
 .flow-step {
-  display: grid; grid-template-columns: minmax(0, 1fr) 128px minmax(0, 1fr);
+  display: grid; grid-template-columns: minmax(0, 1fr) 200px minmax(0, 1fr);
   align-items: start; padding-bottom: 128px;
 }
+.flow-step:last-child { padding-bottom: 56px; }
 .flow-copy { grid-column: 1; grid-row: 1; justify-self: end; width: 100%; max-width: 420px; padding-top: 6px; }
-.flow-nodecol { grid-column: 2; grid-row: 1; display: flex; justify-content: center; padding-top: 44px; }
 .flow-scene { grid-column: 3; grid-row: 1; justify-self: start; width: 100%; max-width: 440px; }
 .flow-step.flip .flow-copy { grid-column: 3; justify-self: start; }
 .flow-step.flip .flow-scene { grid-column: 1; justify-self: end; }
 
-/* Node: sits a little toward its own copy, so the thread weaves. */
-.flow-node {
-  width: 46px; height: 46px; border-radius: 50%; flex-shrink: 0;
-  display: flex; align-items: center; justify-content: center;
-  background: var(--pd, #2B4FCE); color: #fff; border: 2px solid var(--pd, #2B4FCE);
-  font-size: 1rem; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.02em;
-  box-shadow: 0 8px 18px rgba(11,37,69,0.18);
-  transform: translateX(-30px);
-  transition: background 0.35s var(--ease), color 0.35s var(--ease), border-color 0.35s var(--ease), box-shadow 0.35s var(--ease);
-}
-.flow-step.flip .flow-node { transform: translateX(30px); }
-.flow.is-armed .flow-step:not(.is-reached) .flow-node,
-.flow.is-armed .flow-end:not(.is-reached) .flow-node {
-  background: #fff; color: var(--text-muted); border-color: #D5DDE9; box-shadow: 0 1px 2px rgba(16,24,40,0.05);
-}
-
+.flow-tag { display: flex; align-items: center; gap: 10px; }
+.flow-num { font-family: var(--mono); font-size: 0.74rem; font-weight: 600; letter-spacing: 1.2px; color: var(--pd); transition: color 0.35s var(--ease); }
+.flow.is-armed .flow-step:not(.is-reached) .flow-num { color: var(--text-muted); }
 .flow-chip {
   display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px 5px 9px;
   border-radius: var(--radius-full); font-size: 0.76rem; font-weight: 700; letter-spacing: -0.005em;
@@ -69,16 +56,84 @@
   display: inline-flex; align-items: center; justify-content: center;
 }
 
-/* ───── The loop at the bottom ───── */
-.flow-end { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; text-align: center; }
-.flow-end .flow-node { transform: none; --pd: #2B4FCE; }
-.flow-end-copy { margin-top: 28px; max-width: 560px; }
+/* ───── The house: one part per stage, each eased in when its .sN class arrives ───── */
+.hb {
+  position: sticky; top: max(104px, calc(50vh - 140px)); height: var(--hb-h);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: var(--bg-base);
+}
+.hb-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.flow:not(.is-live) .hb * { transition: none !important; animation: none !important; }
+.hb-lot { fill: none; stroke: #CBD4E1; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 0.1 6; }
+.hp { transform-box: fill-box; transition: opacity 0.45s var(--ease), transform 0.7s var(--ease); }
+.hp-draw { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 0.8s var(--ease) var(--d, 0s); }
+
+/* 1 · plans (Blueprint blue), with a dimension line under them */
+.hp-plan .hp-draw { stroke: #3B6BF5; stroke-width: 2.4; }
+.hb.s1 .hp-plan .hp-draw { stroke-dashoffset: 0; }
+.hp-dim { fill: none; stroke: #3B6BF5; stroke-width: 1; stroke-linecap: round; opacity: 0; }
+.hb.s1 .hp-dim { opacity: 0.6; transition-delay: 0.5s; }
+/* 2 · the lot: ground goes solid and the PricePoint pin drops on it */
+.hp-ground { fill: #0B2545; transform-origin: center; opacity: 0; transform: scaleX(0.04); }
+.hb.s2 .hp-ground { opacity: 1; transform: none; }
+.hp-pin { transform-origin: center bottom; opacity: 0; transform: translateY(-36px); }
+.hb.s2 .hp-pin { opacity: 1; transform: none; transition-delay: 0.2s; }
+/* 3 · foundation */
+.hp-slab { fill: #D5DCE7; stroke: #0B2545; stroke-width: 1.6; transform-origin: center; opacity: 0; transform: scaleX(0.15); }
+.hb.s3 .hp-slab { opacity: 1; transform: none; }
+.hb.s3 .hp-pin { opacity: 0; transform: translateY(-12px) scale(0.8); transition-delay: 0s; }
+.hb.s3 .hp-dim { opacity: 0; transition-delay: 0s; }
+/* 4 · framing */
+.hp-frame .hp-draw { stroke: #0B2545; stroke-width: 1.8; }
+.hb.s4 .hp-frame .hp-draw { stroke-dashoffset: 0; }
+/* 5 · walls and roof, and the drawing underneath is no longer needed */
+.hp-wall { fill: #fff; stroke: #0B2545; stroke-width: 2; stroke-linejoin: round; transform-origin: center bottom; opacity: 0; transform: scaleY(0.05); }
+.hb.s5 .hp-wall { opacity: 1; transform: none; }
+.hp-roof { fill: #0B2545; stroke: #0B2545; stroke-width: 3; stroke-linejoin: round; opacity: 0; transform: translateY(-16px); }
+.hp-chim { stroke-width: 1; }
+.hb.s5 .hp-roof { opacity: 1; transform: none; transition-delay: 0.3s; }
+.hb.s5 .hp-plan, .hb.s5 .hp-frame { opacity: 0; transition-delay: 0.6s; }
+/* 6 · keys: door, lit windows, smoke, and a sign in the yard */
+.hp-door { fill: #12A150; transform-origin: center bottom; opacity: 0; transform: scaleY(0.05); }
+.hp-knob { fill: #fff; opacity: 0; }
+.hp-win { transform-origin: center; opacity: 0; transform: scale(0.4); }
+.hp-win rect { fill: #FFD470; stroke: #0B2545; stroke-width: 1.6; }
+.hp-win path { fill: none; stroke: #0B2545; stroke-width: 1.2; }
+.hp-sign { transform-origin: center bottom; opacity: 0; transform: scale(0.3); }
+.hp-sign path { fill: none; stroke: #0B2545; stroke-width: 2; stroke-linecap: round; }
+.hp-sign rect { fill: #12A150; }
+.hp-sign polyline { fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.hp-smoke { fill: #CBD4E1; opacity: 0; transform: translateY(8px) scale(0.6); transform-origin: center; }
+.hb.s6 .hp-door { opacity: 1; transform: none; }
+.hb.s6 .hp-knob { opacity: 1; transition-delay: 0.3s; }
+.hb.s6 .hp-win { opacity: 1; transform: none; transition-delay: 0.25s; }
+.hb.s6 .hp-win.b { transition-delay: 0.38s; }
+.hb.s6 .hp-sign { opacity: 1; transform: none; transition-delay: 0.6s; }
+.hb.s6 .hp-smoke { opacity: 0.95; transform: none; transition-delay: 0.75s; }
+.hb.s6 .hp-smoke.b { opacity: 0.6; transition-delay: 0.95s; }
+/* 7 · the refinance: the savings land in a stack beside the house */
+.hp-coin { opacity: 0; transform: translateY(-64px); }
+.hp-coin .c-side { fill: #D69E12; stroke: #A87708; stroke-width: 1; }
+.hp-coin .c-top { fill: #FFD470; stroke: #A87708; stroke-width: 1; }
+.hb.s7 .hp-coin {
+  opacity: 1; transform: none;
+  transition: opacity 0.12s linear calc(var(--i) * 0.16s + 0.15s), transform 0.42s cubic-bezier(0.5, 0, 0.9, 0.55) calc(var(--i) * 0.16s + 0.15s);
+}
+
+.hb-cap { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 10px; text-align: center; }
+.flow.is-armed .hb-cap { animation: hb-cap 0.35s var(--ease) both; }
+@keyframes hb-cap { from { opacity: 0; transform: translateY(5px); } }
+.hb-n { font-family: var(--mono); font-size: 0.6rem; font-weight: 600; letter-spacing: 1.3px; text-transform: uppercase; color: var(--text-muted); }
+.hb-name { font-size: 0.86rem; font-weight: 700; letter-spacing: -0.01em; color: var(--navy); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hb.s7 .hb-name { color: #0E7A3C; }
+
+/* ───── The closing block: the finished house rests in the space above it ───── */
+.flow-end { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: var(--hb-end, 232px); }
+.flow-end-copy { margin-top: 20px; max-width: 560px; }
 .flow-end h3 { font-size: clamp(1.65rem, 2.7vw, 2.15rem); font-weight: 800; letter-spacing: -0.04em; text-wrap: balance; }
 .flow-end p { font-size: 1rem; color: var(--text-secondary); line-height: 1.65; margin-top: 12px; }
 .flow-end .btn-group { justify-content: center; margin-top: 28px; }
 .flow-end .flow-fine { font-size: 0.78rem; color: var(--text-muted); margin-top: 20px; }
-.flow.is-armed .flow-end.is-reached .flow-node-loop svg { animation: flow-turn 0.9s var(--ease) both; }
-@keyframes flow-turn { from { transform: rotate(-200deg); } to { transform: rotate(0); } }
 
 /* ───── Scene card (a product, in miniature) ───── */
 .fs {
@@ -229,6 +284,7 @@
 /* ───── CRM (reuses the Closed pill, checklist and the date rows) ───── */
 .crm-enroll { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 0.8rem; color: var(--text-secondary); }
 .crm-enroll b { color: var(--text-primary); }
+.crm-enroll em { margin-left: auto; font-style: normal; font-size: 0.72rem; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
 .crm-list { margin-top: 12px; }
 .crm-list .cl-row:last-child { padding-bottom: 10px; border-bottom: 1px solid var(--border); }
 .crm-foot { margin-top: 0; }
@@ -250,20 +306,27 @@
 .rf-dates em { margin-left: auto; font-style: normal; font-size: 0.7rem; font-weight: 700; color: #0E7A3C; }
 .rf-ic { width: 26px; height: 26px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; background: var(--bg-surface); color: var(--text-secondary); }
 
-/* ───── Phones and small tablets: the thread runs down the left edge ───── */
+/* ───── Phones and small tablets: one column, and the house is a chip pinned to the bottom ───── */
 @media (max-width: 880px) {
   .flow { padding-bottom: 72px; }
   .flow-track { padding-top: 48px; }
-  .flow-step, .flow-end { display: grid; grid-template-columns: 38px minmax(0, 1fr); column-gap: 14px; text-align: left; }
-  .flow-step { padding-bottom: 72px; }
-  .flow-nodecol { grid-column: 1; grid-row: 1; padding-top: 38px; }
-  .flow-copy, .flow-step.flip .flow-copy { grid-column: 2; grid-row: 1; justify-self: stretch; max-width: none; padding-top: 0; }
-  /* The scene takes the full width; the thread passes behind it. */
-  .flow-scene, .flow-step.flip .flow-scene { grid-column: 1 / -1; grid-row: 2; justify-self: center; margin-top: 28px; max-width: 460px; }
-  .flow-node, .flow-step.flip .flow-node { width: 38px; height: 38px; font-size: 0.9rem; transform: none; }
-  .flow-end { align-items: start; }
-  .flow-end .flow-node { grid-column: 1; }
-  .flow-end-copy { grid-column: 2; margin-top: 2px; max-width: none; }
+  .flow-run { --hb-h: 68px; }
+  .flow-step { display: block; padding-bottom: 72px; }
+  .flow-step:last-child { padding-bottom: 40px; }
+  .flow-copy, .flow-step.flip .flow-copy { max-width: none; padding-top: 0; }
+  .flow-scene, .flow-step.flip .flow-scene { margin: 28px auto 0; max-width: 460px; }
+  .flow-rail { left: 0; right: 0; width: auto; margin-left: 0; z-index: 3; }
+  .flow-rail::before { display: none; }
+  .hb {
+    top: calc(100vh - 92px); top: calc(100dvh - 92px);
+    width: max-content; flex-direction: row; justify-content: flex-start; gap: 10px; padding: 0 16px 0 8px;
+    background: rgba(255,255,255,0.96); border: 1px solid var(--border); border-radius: var(--radius-full);
+    box-shadow: 0 12px 28px rgba(11,37,69,0.16), 0 2px 6px rgba(11,37,69,0.06);
+  }
+  .hb-svg { width: 66px; }
+  .hb-cap { margin-top: 0; align-items: flex-start; gap: 2px; }
+  .flow-end { align-items: flex-start; text-align: left; --hb-end: 84px; }
+  .flow-end-copy { margin-top: 0; max-width: none; }
   .flow-end .btn-group { justify-content: flex-start; }
   .fs-body { padding: 16px; }
   .bp-pay-num { font-size: 2rem; }

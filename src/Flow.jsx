@@ -4,16 +4,18 @@ import './Flow.css'
 /* ───────────────────────────────────────────────────────────────────────────
    "Follow one borrower through the stack": the scroll-driven flow section.
 
-   One thread (an SVG path) runs down the section through a numbered node per
-   step and fills as the page scrolls; its tip tracks a reading line at 60% of
-   the viewport. When the tip reaches a node, that step's product scene plays
-   once. The same made-up borrower (Maya Ellison) is in every scene, so the
-   numbers have to stay consistent from step to step:
+   One house builds itself as the page scrolls: it rides down the middle of
+   the section (pinned, so it stays in view) and gains a stage each time a
+   stop crosses the reading line at 60% of the viewport: plans, lot,
+   foundation, framing, walls and roof, keys, and after the refinance a stack
+   of savings. When a stop is reached, its product scene also plays once. The
+   same made-up borrower (Maya Ellison) is in every scene, so the numbers have
+   to stay consistent from step to step:
      $925,000 plan → finds a home listed at $949,000 → 20% down, $759,200 loan
      at 6.250% → funded → a year later 5.625% would save $355/mo.
 
    Without JS-driven state (first paint, reduced motion) every scene shows its
-   finished state and the thread is fully drawn: the "before" states exist only
+   finished state and the house is finished: the "before" states exist only
    under .is-armed.
    ─────────────────────────────────────────────────────────────────────────── */
 
@@ -30,7 +32,6 @@ const Ic = {
   Calendar: ({ s = 14 }) => <svg {...sv} width={s} height={s} strokeWidth="1.8"><rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></svg>,
   Users: ({ s = 14 }) => <svg {...sv} width={s} height={s} strokeWidth="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>,
   Lock: ({ s = 12 }) => <svg {...sv} width={s} height={s} strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>,
-  Loop: ({ s = 18 }) => <svg {...sv} width={s} height={s} strokeWidth="2"><polyline points="23 4 23 10 17 10" /><polyline points="1 20 1 14 7 14" /><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" /></svg>,
   Pin: () => <svg aria-hidden="true" focusable="false" width="30" height="38" viewBox="0 0 30 38"><path d="M15 37C15 37 28 23.5 28 14A13 13 0 0 0 2 14C2 23.5 15 37 15 37Z" fill="#0B7577" stroke="#fff" strokeWidth="2" /><circle cx="15" cy="14" r="4.5" fill="#fff" /></svg>,
 }
 
@@ -177,19 +178,19 @@ function LeadsScene() {
 
 /* ─── 4. Ops CRM: the stage changes, the right flow starts, nobody goes quiet ─── */
 const FLOW_EMAILS = [
-  { t: 'Your pre-approval is ready', n: 'Sent · day 0', done: true },
-  { t: 'What to expect when you make an offer', n: 'Sent · day 3', done: true },
-  { t: 'Checking in on the house hunt', n: 'Waiting for your OK', draft: true },
+  { t: 'How Long Is Your Pre-Approval Good For?', n: 'Sent · day 1', done: true },
+  { t: "Don't Lose Your Pre-Approval", n: 'Sent · day 2', done: true },
+  { t: "Found a Home You Love? Here's What to Do Next", n: 'Up next · day 3', draft: true },
 ]
 function CrmScene() {
   return (
     <Shell glyph={<Ic.Layers />} name="RealStack Ops" meta="CRM · Email flows"
-      label="RealStack Ops CRM: Maya Ellison moves to Pre-Approved and is enrolled in the Pre-Approved email flow; two emails are sent, one waits for approval, and her last reply and her agent are shown.">
+      label="RealStack Ops CRM: Maya Ellison moves to Pre-Approved and is enrolled in the Pre-Approved email flow; 13 emails over 7 months, two sent and the third up next, and her last reply and her agent are shown.">
       <div className="ll-head">
         <div><strong>Maya Ellison</strong><span>$949,000 · 20% down</span></div>
         <span className="cl-pill"><span className="cl-a">Pre-Qualified</span><span className="cl-b"><Ic.Check s={11} /> Pre-Approved</span></span>
       </div>
-      <div className="crm-enroll fx fx-rise" style={d(0.55)}><span className="ll-toast-ic"><Ic.Mail /></span><span>Enrolled in the <b>Pre-Approved</b> flow</span></div>
+      <div className="crm-enroll fx fx-rise" style={d(0.55)}><span className="ll-toast-ic"><Ic.Mail /></span><span>Enrolled in the <b>Pre-Approved</b> flow</span><em>13 emails · 7 months</em></div>
       <div className="cl-list crm-list">
         {FLOW_EMAILS.map((c, i) => (
           <div key={c.t} className={`cl-row${c.done ? ' done' : ''}`} style={d(0.95 + i * 0.25)}>
@@ -340,21 +341,78 @@ const STEPS = [
     points: ['Refi alerts with the monthly savings attached', 'Birthday and loan-anniversary emails, approved ahead of time', 'A refi proposal that reads their mortgage statement'],
   },
 ]
-// One color per node down the thread, then back to Blueprint blue at the loop.
-const THREAD = [...STEPS.map((s) => s.color), BP.color]
-const READ_LINE = 0.6 // the thread's tip sits this far down the viewport
+const READ_LINE = 0.6 // a stop counts as reached when it crosses this far down the viewport
+const MARK = 44       // ...measured this many px below the stop's top edge
+
+/* ─── The build: one house, one stage per stop ───
+   1 Blueprint draws the plans · 2 PricePoint picks the lot · 3 Leads pours the
+   foundation · 4 CRM frames it · 5 Live Loans puts on walls and roof · 6 Closed
+   hands over the keys · 7 Refi Hunter stacks the savings beside it.
+   Each part is hidden until its stage class (.s1 … .s7) is on, so the house
+   builds going down the page and comes apart again going back up. */
+const BUILD = ['Empty lot', 'Plans drawn', 'Lot picked', 'Foundation poured', 'Framing up', 'Walls and roof', 'Keys in hand']
+const PLAN = ['M38 108H122', 'M44 108V72H116V108', 'M32 72L80 34L128 72Z', 'M73 108V84H87V108', 'M52 80H66V94H52Z', 'M94 80H108V94H94Z']
+const FRAME = ['M46 108V72', 'M58 108V72', 'M70 108V72', 'M90 108V72', 'M102 108V72', 'M114 108V72', 'M44 72H116', 'M36 72L80 37L124 72', 'M80 72V37', 'M63 58H97']
+function House({ stage, instant }) {
+  const save = useCount(stage >= 7, 0, 355, 900, 450, instant)
+  const cls = `hb${Array.from({ length: stage }, (_, i) => ` s${i + 1}`).join('')}`
+  return (
+    <div className={cls}>
+      <svg className="hb-svg" viewBox="0 0 160 132" focusable="false">
+        <defs>
+          {/* The plans are solid lines drawn through a dashed mask, so they can draw themselves and still read as dashed. */}
+          <mask id="hb-dash" maskUnits="userSpaceOnUse" x="0" y="0" width="160" height="132">
+            {PLAN.map((p) => <path key={p} d={p} fill="none" stroke="#fff" strokeWidth="2.4" strokeDasharray="3.4 2.8" />)}
+          </mask>
+        </defs>
+        <path className="hb-lot" d="M8 116H152" />
+        <g className="hp hp-plan" mask="url(#hb-dash)">
+          {PLAN.map((p, i) => <path key={p} className="hp-draw" d={p} pathLength="1" style={d(i * 0.1)} />)}
+        </g>
+        <path className="hp hp-dim" d="M44 125H116M44 122v6M116 122v6" />
+        <rect className="hp hp-ground" x="8" y="115" width="144" height="2" rx="1" />
+        <rect className="hp hp-slab" x="38" y="108" width="84" height="8" rx="1.5" />
+        <g className="hp hp-frame">
+          {FRAME.map((p, i) => <path key={p} className="hp-draw" d={p} pathLength="1" style={d(i * 0.07)} />)}
+        </g>
+        <rect className="hp hp-wall" x="44" y="72" width="72" height="36" />
+        <rect className="hp hp-roof hp-chim" x="100" y="42" width="10" height="24" rx="1" />
+        <path className="hp hp-roof" d="M32 73L80 35L128 73Z" />
+        <rect className="hp hp-door" x="73" y="84" width="14" height="24" rx="1.5" />
+        <circle className="hp hp-knob" cx="84" cy="97" r="1.1" />
+        <g className="hp hp-win"><rect x="52" y="80" width="14" height="14" rx="1.5" /><path d="M59 80v14M52 87h14" /></g>
+        <g className="hp hp-win b"><rect x="94" y="80" width="14" height="14" rx="1.5" /><path d="M101 80v14M94 87h14" /></g>
+        <g className="hp hp-sign"><path d="M140 116V93" /><rect x="130" y="82" width="20" height="13" rx="2.5" /><polyline points="135.5 88.5 138.8 91.6 144.5 85.6" /></g>
+        <circle className="hp hp-smoke" cx="106" cy="33" r="3.2" />
+        <circle className="hp hp-smoke b" cx="111" cy="24" r="4.4" />
+        <g className="hp hp-pin">
+          <g transform="translate(68.75 84) scale(0.75)">
+            <path d="M15 37C15 37 28 23.5 28 14A13 13 0 0 0 2 14C2 23.5 15 37 15 37Z" fill="#13A5A5" stroke="#fff" strokeWidth="2.4" />
+            <circle cx="15" cy="14" r="4.5" fill="#fff" />
+          </g>
+        </g>
+        {[0, 1, 2, 3, 4].map((i) => (
+          <g key={i} className="hp hp-coin" style={{ '--i': i }}>
+            <ellipse className="c-side" cx="19" cy={114.2 - i * 4.2} rx="9.5" ry="3.3" />
+            <ellipse className="c-top" cx="19" cy={112.6 - i * 4.2} rx="9.5" ry="3.3" />
+          </g>
+        ))}
+      </svg>
+      <div className="hb-cap" key={stage}>
+        <span className="hb-n">{stage ? `0${stage} / 07` : 'Scroll'}</span>
+        <span className="hb-name">{stage >= 7 ? `Saving $${fmt(save)}/mo` : BUILD[stage]}</span>
+      </div>
+    </div>
+  )
+}
 
 export default function Flow({ onTrial }) {
   const trackRef = useRef(null)
-  const svgRef = useRef(null)
-  const baseRef = useRef(null)
-  const progRef = useRef(null)
-  const headRef = useRef(null)
-  const gradRef = useRef(null)
-  const geo = useRef(null)
+  const marks = useRef([])
   const [reduced, setReduced] = useState(() => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [armed, setArmed] = useState(false)
-  const [reached, setReached] = useState(-1) // follows the thread's tip, both ways
+  const [live, setLive] = useState(false)    // one frame after arming: the house may animate from here on
+  const [reached, setReached] = useState(-1) // follows the reading line, both ways
   const [on, setOn] = useState(-1)           // latched: a scene plays once
 
   useEffect(() => {
@@ -366,68 +424,21 @@ export default function Flow({ onTrial }) {
 
   useLayoutEffect(() => {
     const track = trackRef.current
-    const prog = progRef.current
-    if (!track || !prog) return undefined
+    if (!track) return undefined
     setArmed(!reduced)
+    setLive(false)
+    if (reduced) return undefined
+    // The first armed paint snaps the house to its stage; only later changes animate.
+    let raf2 = requestAnimationFrame(() => { raf2 = requestAnimationFrame(() => setLive(true)) })
 
-    const lenAtY = (g, y) => {
-      const t = g.table
-      let lo = 0
-      let hi = t.length - 1
-      if (y <= t[0].y) return 0
-      if (y >= t[hi].y) return g.L
-      while (hi - lo > 1) { const m = (lo + hi) >> 1; if (t[m].y <= y) lo = m; else hi = m }
-      const a = t[lo]
-      const b = t[hi]
-      return a.l + (b.l - a.l) * ((y - a.y) / Math.max(0.0001, b.y - a.y))
-    }
-
-    // Draw the thread through the nodes' real positions: vertical tangents at
-    // every node, so it reads as one S-curve on desktop and a straight line on
-    // phones (where every node shares an x).
     const measure = () => {
-      const r = track.getBoundingClientRect()
-      const nodes = [...track.querySelectorAll('[data-flow-node]')].map((n) => {
-        const b = n.getBoundingClientRect()
-        return { x: b.left - r.left + b.width / 2, y: b.top - r.top + b.height / 2 }
-      })
-      if (!nodes.length || !r.width) return
-      const stacked = Math.abs(nodes[0].x - nodes[1].x) < 2
-      const sx = stacked ? nodes[0].x : r.width / 2
-      let path = `M ${sx} 0 C ${sx} ${nodes[0].y * 0.55}, ${nodes[0].x} ${nodes[0].y * 0.45}, ${nodes[0].x} ${nodes[0].y}`
-      for (let i = 1; i < nodes.length; i++) {
-        const a = nodes[i - 1]
-        const b = nodes[i]
-        const k = (b.y - a.y) * 0.5
-        path += ` C ${a.x} ${a.y + k}, ${b.x} ${b.y - k}, ${b.x} ${b.y}`
-      }
-      svgRef.current.setAttribute('viewBox', `0 0 ${r.width} ${r.height}`)
-      baseRef.current.setAttribute('d', path)
-      prog.setAttribute('d', path)
-      const L = prog.getTotalLength()
-      const n = Math.max(2, Math.ceil(L / 6))
-      const table = []
-      for (let i = 0; i <= n; i++) { const l = (L * i) / n; table.push({ l, y: prog.getPointAtLength(l).y }) }
-      const g = { L, table, lastY: nodes[nodes.length - 1].y }
-      g.nodeLens = nodes.map((p) => lenAtY(g, p.y))
-      geo.current = g
-      gradRef.current.setAttribute('y2', r.height)
-      ;[...gradRef.current.children].forEach((stop, i) => stop.setAttribute('offset', nodes[i] ? nodes[i].y / r.height : 1))
+      const top = track.getBoundingClientRect().top
+      marks.current = [...track.querySelectorAll('[data-flow-mark]')].map((n) => n.getBoundingClientRect().top - top + MARK)
     }
-
     const update = () => {
-      const g = geo.current
-      if (!g) return
-      const y = reduced ? Infinity : window.innerHeight * READ_LINE - track.getBoundingClientRect().top
-      const len = y >= g.lastY ? g.L : lenAtY(g, y)
-      prog.style.strokeDasharray = `${len} ${g.L + 10}`
-      prog.style.opacity = len < 1 ? 0 : 1
-      const p = prog.getPointAtLength(len)
-      headRef.current.setAttribute('transform', `translate(${p.x} ${p.y})`)
-      headRef.current.style.opacity = len > 1 && len < g.L - 1 ? 1 : 0
+      const y = window.innerHeight * READ_LINE - track.getBoundingClientRect().top
       let idx = -1
-      g.nodeLens.forEach((nl, i) => { if (len >= nl - 0.5) idx = i })
-      svgRef.current.style.setProperty('--head', THREAD[Math.max(0, idx)])
+      marks.current.forEach((m, i) => { if (y >= m) idx = i })
       setReached(idx)
       setOn((o) => Math.max(o, idx))
     }
@@ -445,55 +456,46 @@ export default function Flow({ onTrial }) {
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', onScroll)
       if (raf) cancelAnimationFrame(raf)
+      cancelAnimationFrame(raf2)
     }
   }, [reduced])
 
-  const last = STEPS.length
+  const stage = armed ? Math.min(STEPS.length, reached + 1) : STEPS.length
   return (
-    <section id="flow" className={`flow${armed ? ' is-armed' : ''}`}>
+    <section id="flow" className={`flow${armed ? ' is-armed' : ''}${live ? ' is-live' : ''}`}>
       <div className="container">
         <div className="section-center">
           <div className="section-label">HOW IT FLOWS</div>
           <h2 className="section-title">Follow one borrower through the whole stack.</h2>
-          <p className="section-desc">From the first what-if to the refinance years later, one file moves through every product. Scroll to follow it.</p>
+          <p className="section-desc">From the first what-if to the refinance years later, one file moves through every product. Scroll and watch it get built.</p>
         </div>
 
         <div className="flow-track" ref={trackRef}>
-          <svg className="flow-path" ref={svgRef} aria-hidden="true" focusable="false" preserveAspectRatio="none">
-            <defs>
-              <linearGradient ref={gradRef} id="flow-thread" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1">
-                {THREAD.map((c, i) => <stop key={i} offset={i / (THREAD.length - 1)} stopColor={c} />)}
-              </linearGradient>
-            </defs>
-            <path ref={baseRef} className="flow-path-base" />
-            <path ref={progRef} className="flow-path-prog" stroke="url(#flow-thread)" />
-            <g ref={headRef} className="flow-head"><circle r="7" /></g>
-          </svg>
+          <div className="flow-run">
+            <div className="flow-rail" aria-hidden="true"><House stage={stage} instant={reduced} /></div>
+            <ol className="flow-steps">
+              {STEPS.map((s, i) => {
+                const play = !armed || on >= i
+                return (
+                  <li key={s.title} data-flow-mark className={`flow-step${i % 2 ? ' flip' : ''}${play ? ' is-on' : ''}${!armed || reached >= i ? ' is-reached' : ''}`} style={{ '--pc': s.color, '--pd': s.deep }}>
+                    <div className="flow-copy">
+                      <div className="flow-tag"><span className="flow-num">0{i + 1}</span><span className="flow-chip">{s.glyph}{s.product}</span></div>
+                      <h3>{s.title}</h3>
+                      <p>{s.body}</p>
+                      <ul>
+                        {s.points.map((pt) => <li key={pt}><span className="tick"><Ic.Check s={11} /></span>{pt}</li>)}
+                      </ul>
+                    </div>
+                    <div className="flow-scene"><s.Scene play={play} instant={reduced} /></div>
+                  </li>
+                )
+              })}
+            </ol>
+          </div>
 
-          <ol className="flow-steps">
-            {STEPS.map((s, i) => {
-              const play = !armed || on >= i
-              return (
-                <li key={s.title} className={`flow-step${i % 2 ? ' flip' : ''}${play ? ' is-on' : ''}${!armed || reached >= i ? ' is-reached' : ''}`} style={{ '--pc': s.color, '--pd': s.deep }}>
-                  <div className="flow-copy">
-                    <span className="flow-chip">{s.glyph}{s.product}</span>
-                    <h3>{s.title}</h3>
-                    <p>{s.body}</p>
-                    <ul>
-                      {s.points.map((pt) => <li key={pt}><span className="tick"><Ic.Check s={11} /></span>{pt}</li>)}
-                    </ul>
-                  </div>
-                  <div className="flow-nodecol"><span className="flow-node" data-flow-node aria-hidden="true">{i + 1}</span></div>
-                  <div className="flow-scene"><s.Scene play={play} instant={reduced} /></div>
-                </li>
-              )
-            })}
-          </ol>
-
-          <div className={`flow-end${!armed || on >= last ? ' is-on' : ''}${!armed || reached >= last ? ' is-reached' : ''}`}>
-            <span className="flow-node flow-node-loop" data-flow-node aria-hidden="true"><Ic.Loop /></span>
+          <div className="flow-end" data-flow-mark>
             <div className="flow-end-copy">
-              <h3>Then the thread starts again.</h3>
+              <h3>Then the next one breaks ground.</h3>
               <p>Their refinance opens as a new Blueprint, and the same client moves through the stack a second time. That is how a closed loan becomes a client for life.</p>
               <div className="btn-group">
                 <a href="#pricing" onClick={onTrial} className="btn btn-shimmer">Start free trial</a>
