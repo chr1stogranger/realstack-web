@@ -225,6 +225,68 @@ const audiences = [
 const FOUNDER_DEADLINE = Date.parse('2027-04-01T07:00:00Z')
 const founderOpen = () => Date.now() < FOUNDER_DEADLINE
 
+// Live founder spots from Ops (/api/founder-spots, the count checkout enforces).
+// null until it answers, and it stays null if Ops can't be reached: the offer
+// then shows without a number. `npm run dev` has no /api, so ?spots=24 fakes
+// the answer there (dev builds only).
+function useFounderSpots() {
+  const [spots, setSpots] = useState(null)
+  useEffect(() => {
+    const dev = import.meta.env.DEV && new URLSearchParams(window.location.search).get('spots')
+    if (dev != null && dev !== false) {
+      const n = Math.max(0, Math.min(25, parseInt(dev, 10) || 0))
+      setSpots({ remaining: n, cap: 25, open: n > 0 })
+      return undefined
+    }
+    let live = true
+    fetch('/api/founder-spots')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => { if (live && j && Number.isInteger(j.remaining) && Number.isInteger(j.cap)) setSpots(j) })
+      .catch(() => {})
+    return () => { live = false }
+  }, [])
+  return spots
+}
+
+/* The counter in the founder offer: the number rolls down from the cap to
+   what is left when it scrolls into view, and one pip per spot fills in for
+   the ones already taken. */
+function FounderSpots({ spots }) {
+  const ref = useRef(null)
+  const [seen, setSeen] = useState(false)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return undefined
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setSeen(true); io.disconnect() } }, { threshold: 0.6 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+  const { remaining, cap } = spots
+  const taken = cap - remaining
+  const width = String(cap).length
+  const digits = String(seen ? remaining : cap).padStart(width, ' ').split('')
+  return (
+    <div className={`spots${seen ? ' is-seen' : ''}`} ref={ref}>
+      <p className="spots-line">
+        <span className="sr-only">{remaining} of {cap} founder spots left.</span>
+        <span className="spots-num" aria-hidden="true">
+          {digits.map((ch, i) => (
+            <span key={i} className={`spots-digit${ch === ' ' ? ' blank' : ''}`}>
+              <span style={{ transform: `translateY(-${(ch === ' ' ? 0 : Number(ch)) * 10}%)` }}>
+                {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => <i key={n}>{n}</i>)}
+              </span>
+            </span>
+          ))}
+        </span>
+        <span aria-hidden="true">of {cap} founder {remaining === 1 ? 'spot' : 'spots'} left</span>
+      </p>
+      <div className="spots-pips" aria-hidden="true">
+        {Array.from({ length: cap }, (_, i) => <span key={i} className={i < taken ? 'taken' : ''} style={{ '--i': i }} />)}
+      </div>
+    </div>
+  )
+}
+
 // "How RealStack compares": only prices each vendor publishes itself, dated.
 // Re-check before editing a number (see the pricing page artifact's sources).
 const COMPARE_AS_OF = 'November 15, 2026'
@@ -289,6 +351,9 @@ export default function App() {
   // "Start free trial": a dialog that emails a link; clicking it in Ops creates
   // the workspace (api/signup.js → Ops api/_signupCore.js).
   const [signup, setSignup] = useState(null) // null | { plan, name, email, phone, company, status, error }
+  // Founder offer: open by date, and (once Ops answers) while spots remain.
+  const spots = useFounderSpots()
+  const founderOn = founderOpen() && (!spots || spots.open)
 
   const openSignup = (plan, e) => {
     if (e) e.preventDefault()
@@ -411,6 +476,9 @@ export default function App() {
           <div className="hero-badges">
             <div className="hero-chip"><div className="dot"></div>4 Live.</div>
             <div className="hero-chip"><div className="dot" style={{background:'var(--accent)'}}></div>Built by a Broker</div>
+            {founderOn && spots && (
+              <a href="#pricing" onClick={(e) => scrollTo('pricing', e)} className="hero-chip hero-chip-link"><div className="dot" style={{background:'var(--navy)'}}></div>{spots.remaining} founder {spots.remaining === 1 ? 'spot' : 'spots'} left at $99<I.ArrowRight s={12} /></a>
+            )}
           </div>
         </div>
       </section>
@@ -438,7 +506,7 @@ export default function App() {
       </div>
 
       {/* ─── THE FLOW: one borrower, Blueprint → PricePoint → Ops → after closing ─── */}
-      <Flow onTrial={(e) => openSignup(founderOpen() ? 'founder' : 'ops_monthly', e)} />
+      <Flow onTrial={(e) => openSignup(founderOn ? 'founder' : 'ops_monthly', e)} />
 
       <div className="glow-divider"></div>
 
@@ -515,11 +583,12 @@ export default function App() {
             <h2 className="section-title animate delay-1">One price per loan officer.</h2>
             <p className="section-desc animate delay-2">A mortgage CRM and a borrower calculator app in one plan. No setup fees. No per-loan fees. Two assistant seats included.</p>
           </div>
-          {founderOpen() && <div className="founder-offer animate delay-2">
+          {founderOn && <div className="founder-offer animate delay-2">
             <div>
               <div className="label">FOUNDING MEMBER OFFER</div>
               <p className="founder-offer-title"><strong>$99/mo</strong> for Ops + Blueprint, locked in for as long as you stay subscribed.</p>
-              <p className="founder-offer-desc">Open to the first 25 loan officers, through March 31, 2027. Try it free for 14 days.</p>
+              {spots && <FounderSpots spots={spots} />}
+              <p className="founder-offer-desc">{spots ? 'After that it is $179/mo. The offer ends March 31, 2027. Try it free for 14 days.' : 'Open to the first 25 loan officers, through March 31, 2027. Try it free for 14 days.'}</p>
             </div>
             <a href="#pricing" onClick={(e) => openSignup('founder', e)} className="btn btn-accent">Claim a founder spot <I.ArrowRight /></a>
           </div>}
@@ -659,7 +728,7 @@ export default function App() {
                 <input type="text" name="company" value={signup.company} onChange={e => setSignup(s => ({ ...s, company: e.target.value }))} tabIndex={-1} autoComplete="off" aria-hidden="true" style={{position:'absolute',left:'-9999px'}} />
                 <label htmlFor="su-plan">Plan</label>
                 <select id="su-plan" value={signup.plan} onChange={e => setSignup(s => ({ ...s, plan: e.target.value }))}>
-                  {SIGNUP_PLANS.filter(o => o.plan !== 'founder' || founderOpen()).map(o => <option key={o.plan} value={o.plan}>{o.label}</option>)}
+                  {SIGNUP_PLANS.filter(o => o.plan !== 'founder' || founderOn).map(o => <option key={o.plan} value={o.plan}>{o.label}</option>)}
                 </select>
                 <label htmlFor="su-name">Your name</label>
                 <input id="su-name" type="text" autoComplete="name" maxLength={120} required value={signup.name} onChange={e => setSignup(s => ({ ...s, name: e.target.value }))} />
