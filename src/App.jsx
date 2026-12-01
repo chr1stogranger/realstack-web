@@ -220,7 +220,7 @@ const audiences = [
   { icon: <I.Briefcase s={24} />, color: '#12a150', title: 'Real Estate Agents', desc: 'Send clients a Blueprint instead of a rate sheet. PricePoint drives engagement at open houses. Real tools that close deals faster.' },
 ]
 
-// Founder offer: first 25 LOs or through March 31, 2027 (Pacific), whichever
+// Founder offer: first 10 LOs or through March 31, 2027 (Pacific), whichever
 // comes first. Ops enforces both; the site hides the offer after the date.
 const FOUNDER_DEADLINE = Date.parse('2027-04-01T07:00:00Z')
 const founderOpen = () => Date.now() < FOUNDER_DEADLINE
@@ -234,8 +234,8 @@ function useFounderSpots() {
   useEffect(() => {
     const dev = import.meta.env.DEV && new URLSearchParams(window.location.search).get('spots')
     if (dev != null && dev !== false) {
-      const n = Math.max(0, Math.min(25, parseInt(dev, 10) || 0))
-      setSpots({ remaining: n, cap: 25, open: n > 0 })
+      const n = Math.max(0, Math.min(10, parseInt(dev, 10) || 0))
+      setSpots({ remaining: n, cap: 10, open: n > 0 })
       return undefined
     }
     let live = true
@@ -329,7 +329,7 @@ export default function App() {
   // The count shows only once someone has taken a spot, and never with the
   // total: a full "25 left" would tell visitors nobody has claimed one yet
   // (Chris, 2026-12-01). Until then the offer reads as it always has.
-  // The pricing box shows the count at any number, 25 included (Chris, 2026-12-01).
+  // The pricing box shows the count at any number, the full 10 included (Chris, 2026-12-01).
   const spotsBox = founderOn && spots ? spots : null
   // The hero chip waits until a spot has been taken.
   const spotsShown = spotsBox && spots.remaining < spots.cap ? spots : null
@@ -566,8 +566,8 @@ export default function App() {
             <div className="founder-offer-copy">
               <div className="label">FOUNDING MEMBER OFFER</div>
               <p className="founder-offer-title"><strong>$99/mo</strong> for Ops + Blueprint, locked in for as long as you stay subscribed.</p>
-              {/* Never "the first 25" beside the count: together they say how many have been claimed. */}
-              <p className="founder-offer-desc">{spotsBox ? 'Then the price is $179/mo. Offer ends March 31, 2027. Try it free for 14 days.' : 'Open to the first 25 loan officers, through March 31, 2027. Try it free for 14 days.'}</p>
+              {/* Never "the first 10" beside the count: together they say how many have been claimed. */}
+              <p className="founder-offer-desc">{spotsBox ? 'Then the price is $179/mo. Offer ends March 31, 2027. Try it free for 14 days.' : 'Open to the first 10 loan officers, through March 31, 2027. Try it free for 14 days.'}</p>
             </div>
             {spotsBox && <FounderSpots spots={spotsBox} />}
             <a href="#pricing" onClick={(e) => openSignup('founder', e)} className="btn btn-accent">Claim a founder spot <I.ArrowRight /></a>
