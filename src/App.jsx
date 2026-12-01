@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import Flow from './Flow.jsx'
 
 const LINKS = {
   blueprint: 'https://blueprint.realstack.app?theme=dark',
@@ -363,6 +364,7 @@ export default function App() {
             <span className="logo-text"><span className="real">Real</span><span className="stack">Stack</span></span>
           </a>
           <nav className="nav">
+            <a href="#flow" onClick={(e) => scrollTo('flow', e)}>How it works</a>
             <a href="#watch" onClick={(e) => scrollTo('watch', e)}>Watch</a>
             <a href="#products" onClick={(e) => scrollTo('products', e)}>Products</a>
             <a href="#for-who" onClick={(e) => scrollTo('for-who', e)}>For Who</a>
@@ -377,6 +379,7 @@ export default function App() {
         </div>
         {mobileMenuOpen && (
           <div id="mobile-menu" style={{background:'var(--bg-elevated)',borderBottom:'1px solid var(--border)',padding:'16px 24px',display:'flex',flexDirection:'column',gap:'12px'}}>
+            <a href="#flow" onClick={(e) => scrollTo('flow', e)} style={{color:'var(--text-secondary)',fontSize:'0.9rem',cursor:'pointer'}}>How it works</a>
             <a href="#watch" onClick={(e) => scrollTo('watch', e)} style={{color:'var(--text-secondary)',fontSize:'0.9rem',cursor:'pointer'}}>Watch</a>
             <a href="#products" onClick={(e) => scrollTo('products', e)} style={{color:'var(--text-secondary)',fontSize:'0.9rem',cursor:'pointer'}}>Products</a>
             <a href="#for-who" onClick={(e) => scrollTo('for-who', e)} style={{color:'var(--text-secondary)',fontSize:'0.9rem',cursor:'pointer'}}>For Who</a>
@@ -433,6 +436,11 @@ export default function App() {
           </div>
         </div>
       </div>
+
+      {/* ─── THE FLOW: one borrower, Blueprint → PricePoint → Ops → after closing ─── */}
+      <Flow onTrial={(e) => openSignup(founderOpen() ? 'founder' : 'ops_monthly', e)} />
+
+      <div className="glow-divider"></div>
 
       {/* ─── PRODUCT FILMS ─── */}
       <Showreel />

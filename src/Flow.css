@@ -1,0 +1,274 @@
+/* ===================================================
+   FLOW — "Follow one borrower through the whole stack"
+   A thread (SVG path) runs through one numbered node per step and fills as
+   the page scrolls; each step's product scene plays once when the thread
+   reaches it. Same paper look as the rest of the page: white cards, hairline
+   borders, navy type. The thread is the one colored thing in the section,
+   and it takes each product's color as it passes through.
+
+   "Before" states live under .flow.is-armed (set by Flow.jsx once it can
+   drive them), so without it every scene is simply finished.
+   =================================================== */
+.flow { padding: 20px 0 100px; scroll-margin-top: 84px; --ease: cubic-bezier(0.16, 1, 0.3, 1); }
+.flow ::selection { background: rgba(59,107,245,0.18); }
+.flow .section-title { text-wrap: balance; }
+.flow .section-desc { margin-bottom: 0; }
+
+.flow-track { position: relative; margin-top: 22px; padding-top: 64px; }
+.flow-path { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 0; --head: #3B6BF5; }
+.flow-path-base, .flow-path-prog { fill: none; stroke-width: 4; stroke-linecap: round; }
+.flow-path-base { stroke: #E3E9F2; }
+.flow-head circle { fill: var(--head); stroke: #fff; stroke-width: 3; transition: fill 0.3s; filter: drop-shadow(0 3px 6px rgba(11,37,69,0.28)); }
+.flow-head { transition: opacity 0.2s; }
+
+.flow-steps { list-style: none; position: relative; z-index: 1; }
+.flow-step {
+  display: grid; grid-template-columns: minmax(0, 1fr) 128px minmax(0, 1fr);
+  align-items: start; padding-bottom: 128px;
+}
+.flow-copy { grid-column: 1; grid-row: 1; justify-self: end; width: 100%; max-width: 420px; padding-top: 6px; }
+.flow-nodecol { grid-column: 2; grid-row: 1; display: flex; justify-content: center; padding-top: 44px; }
+.flow-scene { grid-column: 3; grid-row: 1; justify-self: start; width: 100%; max-width: 440px; }
+.flow-step.flip .flow-copy { grid-column: 3; justify-self: start; }
+.flow-step.flip .flow-scene { grid-column: 1; justify-self: end; }
+
+/* Node: sits a little toward its own copy, so the thread weaves. */
+.flow-node {
+  width: 46px; height: 46px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--pd, #2B4FCE); color: #fff; border: 2px solid var(--pd, #2B4FCE);
+  font-size: 1rem; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.02em;
+  box-shadow: 0 8px 18px rgba(11,37,69,0.18);
+  transform: translateX(-30px);
+  transition: background 0.35s var(--ease), color 0.35s var(--ease), border-color 0.35s var(--ease), box-shadow 0.35s var(--ease);
+}
+.flow-step.flip .flow-node { transform: translateX(30px); }
+.flow.is-armed .flow-step:not(.is-reached) .flow-node,
+.flow.is-armed .flow-end:not(.is-reached) .flow-node {
+  background: #fff; color: var(--text-muted); border-color: #D5DDE9; box-shadow: 0 1px 2px rgba(16,24,40,0.05);
+}
+
+.flow-chip {
+  display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px 5px 9px;
+  border-radius: var(--radius-full); font-size: 0.76rem; font-weight: 700; letter-spacing: -0.005em;
+  color: var(--pd); background: color-mix(in srgb, var(--pc) 10%, #fff);
+  border: 1px solid color-mix(in srgb, var(--pc) 22%, #fff);
+}
+.flow-copy h3 {
+  font-size: clamp(1.65rem, 2.7vw, 2.15rem); font-weight: 800; letter-spacing: -0.04em;
+  line-height: 1.08; margin: 16px 0 12px; text-wrap: balance;
+}
+.flow-copy > p { font-size: 1rem; color: var(--text-secondary); line-height: 1.65; }
+.flow-copy ul { list-style: none; margin-top: 20px; display: flex; flex-direction: column; gap: 11px; }
+.flow-copy li { display: flex; gap: 11px; align-items: flex-start; font-size: 0.93rem; font-weight: 500; color: var(--text-primary); line-height: 1.45; }
+.flow-copy li .tick { margin-top: 1px; background: color-mix(in srgb, var(--pc) 13%, #fff); color: var(--pd); }
+
+/* The round check used everywhere in this section */
+.flow .tick {
+  width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+
+/* ───── The loop at the bottom ───── */
+.flow-end { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.flow-end .flow-node { transform: none; --pd: #2B4FCE; }
+.flow-end-copy { margin-top: 28px; max-width: 560px; }
+.flow-end h3 { font-size: clamp(1.65rem, 2.7vw, 2.15rem); font-weight: 800; letter-spacing: -0.04em; text-wrap: balance; }
+.flow-end p { font-size: 1rem; color: var(--text-secondary); line-height: 1.65; margin-top: 12px; }
+.flow-end .btn-group { justify-content: center; margin-top: 28px; }
+.flow-end .flow-fine { font-size: 0.78rem; color: var(--text-muted); margin-top: 20px; }
+.flow.is-armed .flow-end.is-reached .flow-node-loop svg { animation: flow-turn 0.9s var(--ease) both; }
+@keyframes flow-turn { from { transform: rotate(-200deg); } to { transform: rotate(0); } }
+
+/* ───── Scene card (a product, in miniature) ───── */
+.fs {
+  background: #fff; border: 1px solid var(--border); border-radius: 20px; overflow: hidden;
+  box-shadow: 0 22px 48px rgba(11,37,69,0.10), 0 2px 6px rgba(11,37,69,0.05);
+  font-size: 0.82rem; color: var(--text-primary); font-variant-numeric: tabular-nums;
+}
+.fs-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; background: #FAFBFD; border-bottom: 1px solid var(--border); }
+.fs-app { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 0.8rem; letter-spacing: -0.01em; white-space: nowrap; }
+.fs-glyph { width: 24px; height: 24px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--pc) 13%, #fff); color: var(--pd); }
+.fs-meta { font-family: var(--mono); font-size: 0.6rem; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--text-muted); text-align: right; }
+.fs-body { padding: 18px; }
+.fs-label { display: block; font-family: var(--mono); font-size: 0.58rem; font-weight: 600; letter-spacing: 1.3px; text-transform: uppercase; color: var(--text-muted); }
+.fs b { font-weight: 700; }
+
+/* ───── Motion primitives: each one eases from its "before" to the finished state ───── */
+.flow .fx {
+  transition: opacity 0.5s var(--ease) var(--d, 0s), transform 0.7s var(--ease) var(--d, 0s),
+    clip-path 0.7s var(--ease) var(--d, 0s), grid-template-rows 0.6s var(--ease) var(--d, 0s);
+}
+.flow .fx-grow { transform-origin: left center; }
+.flow .fx-wipe { clip-path: inset(0 0 0 0 round 14px); }
+.flow .fx-open { display: grid; grid-template-rows: 1fr; }
+.flow .fx-open > div { overflow: hidden; min-height: 0; }
+.flow.is-armed .flow-step:not(.is-on) .fx { transition: none; }
+.flow.is-armed .flow-step:not(.is-on) .fx-rise { opacity: 0; transform: translateY(10px); }
+.flow.is-armed .flow-step:not(.is-on) .fx-pop { opacity: 0; transform: scale(0.86); }
+.flow.is-armed .flow-step:not(.is-on) .fx-grow { transform: scaleX(0); }
+.flow.is-armed .flow-step:not(.is-on) .fx-drop { opacity: 0; transform: translate(-50%, -128%); }
+.flow.is-armed .flow-step:not(.is-on) .fx-wipe { opacity: 0; clip-path: inset(0 0 100% 0 round 14px); }
+.flow.is-armed .flow-step:not(.is-on) .fx-open { grid-template-rows: 0fr; }
+
+/* Checks draw themselves */
+.flow .tick polyline { stroke-dasharray: 1; stroke-dashoffset: 0; }
+
+/* ───── 1. Blueprint ───── */
+.bp-row { display: flex; align-items: baseline; justify-content: space-between; }
+.bp-price { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.03em; }
+.bp-slider { position: relative; height: 6px; border-radius: 6px; background: #E8EDF5; margin: 12px 0 16px; }
+.bp-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: linear-gradient(90deg, #7FA3FF, #3B6BF5); }
+.bp-thumb { position: absolute; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #fff; border: 2px solid #3B6BF5; box-shadow: 0 3px 8px rgba(43,79,206,0.28); }
+.bp-fields { display: flex; flex-wrap: wrap; gap: 6px; }
+.bp-fields span { display: inline-flex; gap: 6px; align-items: baseline; padding: 5px 10px; border: 1px solid var(--border); border-radius: var(--radius-full); font-weight: 600; font-size: 0.76rem; }
+.bp-fields em { font-style: normal; font-weight: 500; color: var(--text-muted); }
+.bp-pay { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); }
+.bp-pay-num { display: block; font-size: 2.3rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1.1; margin-top: 2px; }
+.bp-pay-num small, .rf-flag strong small { font-size: 0.85rem; font-weight: 500; color: var(--text-muted); letter-spacing: 0; margin-left: 2px; }
+.bp-bar { display: flex; gap: 3px; height: 8px; margin-top: 12px; }
+.bp-bar span { border-radius: 4px; min-width: 6px; }
+.bp-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; font-size: 0.72rem; color: var(--text-secondary); }
+.bp-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.bp-legend i { width: 7px; height: 7px; border-radius: 50%; }
+.bp-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.bp-tiles > div { padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; background: #FAFBFD; }
+.bp-tiles strong { display: flex; align-items: center; gap: 7px; font-size: 1.05rem; font-weight: 800; letter-spacing: -0.02em; margin-top: 3px; transform-origin: left center; }
+.bp-yes { color: var(--green); }
+.bp-yes .tick { width: 18px; height: 18px; background: var(--green); color: #fff; }
+
+/* ───── 2. PricePoint ───── */
+.pp-map { position: relative; height: 132px; border-radius: 14px; overflow: hidden; border: 1px solid var(--border); }
+.pp-map > svg { display: block; width: 100%; height: 100%; }
+.pp-pin { position: absolute; left: 47%; top: 50%; transform: translate(-50%, -92%); filter: drop-shadow(0 6px 6px rgba(11,37,69,0.25)); line-height: 0; }
+.pp-hidden { position: absolute; left: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: var(--radius-full); background: rgba(255,255,255,0.94); border: 1px solid var(--border); font-size: 0.7rem; font-weight: 600; color: var(--text-secondary); }
+.pp-facts { display: flex; gap: 6px; margin-top: 12px; }
+.pp-facts span { padding: 4px 10px; border-radius: var(--radius-full); background: var(--bg-surface); font-size: 0.74rem; font-weight: 600; color: var(--text-secondary); }
+.pp-guess { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; margin-top: 16px; }
+.pp-amount { display: block; font-size: 1.9rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1.1; margin-top: 2px; }
+.pp-locked { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px 6px 7px; border-radius: var(--radius-full); background: #0B7577; color: #fff; font-size: 0.74rem; font-weight: 700; margin-bottom: 4px; white-space: nowrap; }
+.pp-locked .tick { width: 16px; height: 16px; background: rgba(255,255,255,0.22); }
+.pp-reveal { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, #13A5A5 9%, #fff); border: 1px solid color-mix(in srgb, #13A5A5 22%, #fff); }
+.pp-reveal strong { display: block; font-size: 1.15rem; font-weight: 800; letter-spacing: -0.03em; margin-top: 2px; }
+.pp-acc { text-align: right; }
+.pp-acc strong { color: #0B7577; margin: 0; }
+.pp-acc span { font-size: 0.7rem; color: var(--text-secondary); }
+.pp-run { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 12px; padding: 10px 14px; border-radius: var(--radius-full); background: rgba(59,107,245,0.08); border: 1px solid rgba(59,107,245,0.28); color: #2B4FCE; font-weight: 700; font-size: 0.8rem; }
+
+/* ───── 3. Leads ───── */
+.fs-body:has(.ld-row) { padding: 6px 0 0; }
+.ld-row { display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-bottom: 1px solid var(--border); }
+.ld-row.fresh { background: linear-gradient(90deg, rgba(59,107,245,0.09), rgba(59,107,245,0.02)); }
+.ld-av { width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; background: var(--bg-surface); color: var(--text-secondary); font-size: 0.66rem; font-weight: 700; letter-spacing: 0.02em; }
+.ld-row.fresh .ld-av { background: #3B6BF5; color: #fff; }
+.ld-main { flex: 1; min-width: 0; }
+.ld-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ld-top strong { font-weight: 700; font-size: 0.86rem; letter-spacing: -0.01em; }
+.ld-tag { padding: 2px 8px; border-radius: var(--radius-full); font-size: 0.64rem; font-weight: 700; white-space: nowrap; }
+.ld-tag.bp { background: rgba(59,107,245,0.12); color: #2B4FCE; }
+.ld-tag.ok { background: rgba(14,138,67,0.11); color: #0E7A3C; }
+.ld-tag.mute { background: var(--bg-surface); color: var(--text-secondary); }
+.ld-sub { font-size: 0.75rem; color: var(--text-secondary); margin-top: 2px; }
+.ld-when { font-size: 0.7rem; color: var(--text-muted); white-space: nowrap; }
+.ld-row.fresh .ld-when { color: #2B4FCE; font-weight: 700; }
+.ld-feed { padding: 14px 18px 16px; background: #FAFBFD; display: flex; flex-direction: column; gap: 8px; }
+.ld-act { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; font-size: 0.77rem; color: var(--text-secondary); }
+.ld-act i { width: 6px; height: 6px; border-radius: 50%; background: #C3CCDA; flex-shrink: 0; }
+.ld-act i.hot { background: #3B6BF5; }
+.ld-act b { color: var(--text-primary); }
+.ld-act svg { color: var(--text-muted); }
+
+/* ───── 4. Live Loans (also the borrower header for 5 and 6) ───── */
+.ll-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ll-head strong { display: block; font-size: 0.98rem; font-weight: 800; letter-spacing: -0.02em; }
+.ll-head div span { font-size: 0.75rem; color: var(--text-secondary); }
+.ll-lock { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: var(--radius-full); background: var(--bg-surface); font-size: 0.7rem; font-weight: 700; color: var(--text-secondary); white-space: nowrap; }
+.ll-rail { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); margin: 22px 0 18px; }
+.ll-rail::before, .ll-rail-fill { content: ''; position: absolute; left: 10%; width: 80%; top: 8px; height: 2px; border-radius: 2px; }
+.ll-rail::before { background: #E3E9F2; }
+.ll-rail-fill { background: #12A150; transform-origin: left center; transform: scaleX(0.75); transition: transform 1.5s linear 0.3s; }
+.ll-stage { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 0.68rem; font-weight: 500; color: var(--text-muted); transition: color 0.3s var(--d, 0s); }
+.ll-stage i { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 2px solid #D5DDE9; transition: background 0.3s var(--d, 0s), border-color 0.3s var(--d, 0s), box-shadow 0.3s var(--d, 0s); }
+.ll-stage.done { color: var(--text-primary); font-weight: 700; }
+.ll-stage.done i { background: #12A150; border-color: #12A150; }
+.ll-stage.now i { box-shadow: 0 0 0 4px rgba(18,161,80,0.16), 0 3px 8px rgba(14,122,60,0.3); }
+.ll-trackers { display: flex; flex-wrap: wrap; gap: 6px; }
+.ll-tk { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px 5px 6px; border: 1px solid var(--border); border-radius: var(--radius-full); font-size: 0.74rem; font-weight: 600; color: var(--text-secondary); }
+.ll-tk .tick { width: 16px; height: 16px; border: 1.5px solid #CBD4E1; color: transparent; transition: background 0.3s var(--d, 0s), border-color 0.3s var(--d, 0s), color 0.3s var(--d, 0s); }
+.ll-tk.done { color: var(--text-primary); }
+.ll-tk.done .tick { background: #12A150; border-color: #12A150; color: #fff; }
+.ll-tk.done .tick polyline, .cl-row.done .tick polyline { transition: stroke-dashoffset 0.4s var(--ease) var(--d, 0s); }
+.ll-toast { display: flex; align-items: center; gap: 10px; margin-top: 16px; padding: 11px 13px; border-radius: 14px; background: #FAFBFD; border: 1px solid var(--border); font-size: 0.77rem; color: var(--text-secondary); line-height: 1.4; }
+.ll-toast b { color: var(--text-primary); }
+.ll-toast-ic { width: 28px; height: 28px; border-radius: 9px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; background: rgba(18,161,80,0.12); color: #0E7A3C; }
+.flow.is-armed .flow-step:not(.is-on) .ll-rail-fill { transform: scaleX(0); transition: none; }
+.flow.is-armed .flow-step:not(.is-on) .ll-stage.done:not(:first-of-type) { color: var(--text-muted); font-weight: 500; transition: none; }
+.flow.is-armed .flow-step:not(.is-on) .ll-stage.done:not(:first-of-type) i { background: #fff; border-color: #D5DDE9; box-shadow: none; transition: none; }
+.flow.is-armed .flow-step:not(.is-on) .ll-tk.done { color: var(--text-secondary); }
+.flow.is-armed .flow-step:not(.is-on) .ll-tk.done .tick,
+.flow.is-armed .flow-step:not(.is-on) .cl-row.done .tick { background: transparent; border-color: #CBD4E1; color: transparent; transition: none; }
+.flow.is-armed .flow-step:not(.is-on) .ll-tk.done .tick polyline,
+.flow.is-armed .flow-step:not(.is-on) .cl-row.done .tick polyline { stroke-dashoffset: 1; transition: none; }
+
+/* ───── 5. Closed ───── */
+.cl-pill { display: inline-grid; align-items: center; justify-items: center; padding: 5px 12px; border-radius: var(--radius-full); background: #0E8A43; color: #fff; font-size: 0.74rem; font-weight: 700; white-space: nowrap; transition: background 0.45s var(--ease) 0.2s, color 0.45s var(--ease) 0.2s; }
+.cl-pill > span { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: 5px; transition: opacity 0.3s var(--ease) 0.2s, transform 0.45s var(--ease) 0.2s; }
+.cl-a { opacity: 0; transform: translateY(-8px); }
+.flow.is-armed .flow-step:not(.is-on) .cl-pill { background: var(--bg-surface); color: var(--text-secondary); transition: none; }
+.flow.is-armed .flow-step:not(.is-on) .cl-a { opacity: 1; transform: none; transition: none; }
+.flow.is-armed .flow-step:not(.is-on) .cl-b { opacity: 0; transform: translateY(8px); transition: none; }
+.cl-list { margin-top: 16px; border-top: 1px solid var(--border); }
+.cl-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.cl-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.cl-row .tick { width: 18px; height: 18px; border: 1.5px solid #CBD4E1; color: transparent; transition: background 0.3s var(--d, 0s), border-color 0.3s var(--d, 0s), color 0.3s var(--d, 0s); }
+.cl-row.done .tick { background: #12A150; border-color: #12A150; color: #fff; }
+.cl-t { flex: 1; font-weight: 600; font-size: 0.82rem; }
+.cl-n { font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; }
+.cl-n.draft { padding: 3px 9px; border-radius: var(--radius-full); background: rgba(59,107,245,0.1); color: #2B4FCE; font-weight: 700; transform-origin: right center; }
+
+/* ───── CRM (reuses the Closed pill, checklist and the date rows) ───── */
+.crm-enroll { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 0.8rem; color: var(--text-secondary); }
+.crm-enroll b { color: var(--text-primary); }
+.crm-list { margin-top: 12px; }
+.crm-list .cl-row:last-child { padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+.crm-foot { margin-top: 0; }
+.rf-dates.crm-foot em { color: var(--text-muted); font-weight: 600; }
+
+/* ───── 6. Refi Hunter + dates ───── */
+.rf-rates { display: flex; align-items: center; gap: 16px; margin-top: 16px; }
+.rf-rate { display: block; font-size: 1.5rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; margin-top: 2px; color: var(--text-secondary); }
+.rf-rate.now { color: var(--text-primary); }
+.rf-arrow { color: var(--text-muted); margin-top: 12px; line-height: 0; }
+/* The section's one pastel "answer" box */
+.rf-flag { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-top: 14px; padding: 14px 16px; border-radius: 14px; background: var(--pastel); border: 1px solid var(--pastel-border); }
+.rf-flag strong { display: block; font-size: 1.7rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1.15; margin-top: 2px; }
+.rf-be { display: block; font-size: 0.72rem; color: var(--text-secondary); }
+.rf-open { display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: var(--radius-full); background: #111; color: #fff; font-size: 0.72rem; font-weight: 700; white-space: nowrap; }
+.rf-dates { display: flex; flex-direction: column; margin-top: 6px; }
+.rf-dates > div { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); font-weight: 600; font-size: 0.8rem; }
+.rf-dates > div:last-child { border-bottom: 0; padding-bottom: 0; }
+.rf-dates em { margin-left: auto; font-style: normal; font-size: 0.7rem; font-weight: 700; color: #0E7A3C; }
+.rf-ic { width: 26px; height: 26px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; background: var(--bg-surface); color: var(--text-secondary); }
+
+/* ───── Phones and small tablets: the thread runs down the left edge ───── */
+@media (max-width: 880px) {
+  .flow { padding-bottom: 72px; }
+  .flow-track { padding-top: 48px; }
+  .flow-step, .flow-end { display: grid; grid-template-columns: 38px minmax(0, 1fr); column-gap: 14px; text-align: left; }
+  .flow-step { padding-bottom: 72px; }
+  .flow-nodecol { grid-column: 1; grid-row: 1; padding-top: 38px; }
+  .flow-copy, .flow-step.flip .flow-copy { grid-column: 2; grid-row: 1; justify-self: stretch; max-width: none; padding-top: 0; }
+  /* The scene takes the full width; the thread passes behind it. */
+  .flow-scene, .flow-step.flip .flow-scene { grid-column: 1 / -1; grid-row: 2; justify-self: center; margin-top: 28px; max-width: 460px; }
+  .flow-node, .flow-step.flip .flow-node { width: 38px; height: 38px; font-size: 0.9rem; transform: none; }
+  .flow-end { align-items: start; }
+  .flow-end .flow-node { grid-column: 1; }
+  .flow-end-copy { grid-column: 2; margin-top: 2px; max-width: none; }
+  .flow-end .btn-group { justify-content: flex-start; }
+  .fs-body { padding: 16px; }
+  .bp-pay-num { font-size: 2rem; }
+}
+@media (max-width: 400px) {
+  .ld-when { display: none; }
+  .rf-flag { flex-direction: column; align-items: flex-start; }
+}
