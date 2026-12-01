@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import Flow from './Flow.jsx'
 
 const LINKS = {
-  blueprint: 'https://blueprint.realstack.app?theme=dark',
-  pricepoint: 'https://blueprint.realstack.app/pricepoint?theme=dark',
-  markets: 'https://blueprint.realstack.app/markets?theme=dark',
+  blueprint: 'https://blueprint.realstack.app',
+  pricepoint: 'https://blueprint.realstack.app/pricepoint',
+  markets: 'https://blueprint.realstack.app/markets',
   ops: 'https://ops.realstack.app',
   calendly: 'https://calendly.com/chrisgranger',
   substack: 'https://chrisgranger.substack.com',
