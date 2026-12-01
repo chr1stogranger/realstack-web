@@ -6,12 +6,13 @@ import './Flow.css'
 
    One house builds itself as the page scrolls: it rides down the middle of
    the section (pinned, so it stays in view) and gains a stage each time a
-   stop crosses the reading line at 60% of the viewport: plans, lot,
-   foundation, framing, walls and roof, keys, and after the refinance a stack
-   of savings. When a stop is reached, its product scene also plays once. The
+   stop crosses the reading line at 60% of the viewport: a For Sale sign,
+   plans, lot, foundation, framing, walls and roof, keys, and after the
+   refinance a stack of savings. When a stop is reached, its product scene also plays once. The
    same made-up borrower (Maya Ellison) is in every scene, so the numbers have
    to stay consistent from step to step:
-     $925,000 plan → finds a home listed at $949,000 → 20% down, $759,200 loan
+     open-house flyer at $850,000 (20% down, $5,237/mo) → the same numbers in
+     Blueprint, raised to a $925,000 plan → finds a home listed at $949,000 → 20% down, $759,200 loan
      at 6.250% → funded → a year later 5.625% would save $355/mo.
 
    Without JS-driven state (first paint, reduced motion) every scene shows its
@@ -68,6 +69,56 @@ const Shell = ({ glyph, name, meta, label, children }) => (
     </div>
   </figure>
 )
+
+/* ─── 1. Ops Marketing: the Financing Flyer on the open-house table, and its QR ─── */
+// A stand-in for a QR code: three finder squares and a scatter of modules (it does not scan).
+const QR_DOTS = [[9,1],[11,1],[13,2],[10,3],[12,4],[9,5],[13,5],[11,6],[1,9],[3,9],[5,10],[2,11],[6,11],[4,12],[1,13],[5,13],[9,9],[11,9],[13,9],[10,10],[12,11],[9,12],[11,12],[13,13],[10,13],[15,10],[16,12],[15,14],[17,9],[17,13],[9,15],[11,16],[13,15],[15,16],[17,17],[12,17],[9,17],[16,15]]
+const Qr = () => (
+  <svg aria-hidden="true" focusable="false" viewBox="0 0 19 19" shapeRendering="crispEdges">
+    <rect width="19" height="19" fill="#fff" />
+    {[[1, 1], [13, 1], [1, 13]].map(([x, y]) => (
+      <g key={`${x}-${y}`}><rect x={x} y={y} width="5" height="5" fill="#0B2545" /><rect x={x + 1} y={y + 1} width="3" height="3" fill="#fff" /><rect x={x + 2} y={y + 2} width="1" height="1" fill="#0B2545" /></g>
+    ))}
+    {QR_DOTS.map(([x, y]) => <rect key={`${x}.${y}`} x={x} y={y} width="1" height="1" fill="#0B2545" />)}
+  </svg>
+)
+function FlyerScene() {
+  return (
+    <Shell glyph={<Ic.Layers />} name="RealStack Ops" meta="Financing Flyer"
+      label="RealStack Ops Marketing: a Financing Flyer for an open house at $850,000, co-branded with the agent Nora Castillo, showing 20% down at $5,237 a month and 10% down at $6,014 a month, with a QR code that opens the same numbers in Mortgage Blueprint.">
+      <div className="fl-sheet">
+        <div className="fl-top">
+          <div><strong>Open House</strong><span>1418 Alder Way, Oakland, CA</span></div>
+          <span className="fl-price"><span className="fs-label">Offered at</span>$850,000</span>
+        </div>
+        <div className="fl-mid">
+          <div className="fl-photo">
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 120 70" preserveAspectRatio="xMidYMid slice">
+              <rect width="120" height="70" fill="#DCEBFA" /><circle cx="98" cy="16" r="7" fill="#fff" opacity="0.9" />
+              <path d="M0 56h120v14H0z" fill="#BFE3D0" /><path d="M34 56V36h52v20z" fill="#fff" /><path d="M28 37 60 16l32 21z" fill="#0B2545" />
+              <rect x="55" y="42" width="10" height="14" fill="#3B6BF5" /><rect x="40" y="41" width="9" height="8" fill="#FFD470" /><rect x="71" y="41" width="9" height="8" fill="#FFD470" />
+            </svg>
+          </div>
+          <ul className="fl-feat"><li>3 bed, 2 bath</li><li>Remodeled kitchen</li><li>Two-car garage</li></ul>
+        </div>
+        <div className="fl-people">
+          <span><i>NC</i>Nora Castillo<em>Realtor</em></span>
+          <span><i className="you">You</i>Your name<em>NMLS #</em></span>
+        </div>
+        <div className="fl-table">
+          <span /><span className="fl-h">20% down</span><span className="fl-h">10% down</span>
+          <span className="fl-l">Rate</span><span className="fx fx-rise" style={d(0.5)}>6.250%</span><span className="fx fx-rise" style={d(0.62)}>6.375%</span>
+          <span className="fl-l tot">Monthly payment</span><span className="tot fx fx-rise" style={d(0.8)}>$5,237</span><span className="tot fx fx-rise" style={d(0.92)}>$6,014</span>
+        </div>
+        <div className="fl-promo">
+          <span className="fl-qr fx fx-pop" style={d(1.2)}><Qr /><b className="fl-scan" /></span>
+          <span><b>Scan to explore these scenarios</b> in Mortgage Blueprint. Free, no sign-up.</span>
+        </div>
+      </div>
+      <div className="ll-toast fl-toast fx fx-rise" style={d(2.5)}><span className="ll-toast-ic"><Ic.Grid /></span><span>Maya scanned it at the open house. <b>Blueprint opened at $850,000.</b></span></div>
+    </Shell>
+  )
+}
 
 /* ─── 1. Mortgage Blueprint: the borrower moves the price, everything follows ─── */
 function BlueprintScene({ play, instant }) {
@@ -299,9 +350,15 @@ const OPS = { color: '#12A150', deep: '#0E7A3C' }
 
 const STEPS = [
   {
+    ...OPS, glyph: <Ic.Layers />, product: 'RealStack Ops · Marketing', Scene: FlyerScene,
+    title: 'It starts at the open house.',
+    body: "You build a Financing Flyer for your agent's listing in a couple of minutes: the photo, the features and up to three ways to buy it, with the payments worked out. The QR code on it opens those same numbers in Mortgage Blueprint.",
+    points: ['Type the address and the photo, price and features fill in', 'Up to three financing options, payments calculated for you', 'Co-branded with your agent, ready to print or email'],
+  },
+  {
     ...BP, glyph: <Ic.Grid />, product: 'Mortgage Blueprint', Scene: BlueprintScene,
-    title: 'It starts with real numbers.',
-    body: 'Your borrower opens the Blueprint you sent, or finds the free calculator on their own, and sees what the home actually costs before they fall in love with it.',
+    title: 'One scan turns it into real numbers.',
+    body: 'Your borrower scans the flyer, opens the Blueprint you sent, or finds the free calculator on their own, and sees what the home actually costs before they fall in love with it.',
     points: ['Payment, cash to close and what they qualify for', 'Options side by side: FHA against Conventional, a buy-down against none', 'Your name, phone and NMLS on their screen'],
   },
   {
@@ -345,16 +402,18 @@ const READ_LINE = 0.6 // a stop counts as reached when it crosses this far down 
 const MARK = 44       // ...measured this many px below the stop's top edge
 
 /* ─── The build: one house, one stage per stop ───
-   1 Blueprint draws the plans · 2 PricePoint picks the lot · 3 Leads pours the
-   foundation · 4 CRM frames it · 5 Live Loans puts on walls and roof · 6 Closed
-   hands over the keys · 7 Refi Hunter stacks the savings beside it.
-   Each part is hidden until its stage class (.s1 … .s7) is on, so the house
+   1 the flyer puts a For Sale sign on the lot · 2 Blueprint draws the plans ·
+   3 PricePoint drops a pin · 4 Leads pours the foundation · 5 CRM frames it ·
+   6 Live Loans puts on walls and roof · 7 Closed hands over the keys (the sign
+   turns into a green check) · 8 Refi Hunter stacks the savings beside it.
+   Each part is hidden until its stage class (.s1 … .s8) is on, so the house
    builds going down the page and comes apart again going back up. */
-const BUILD = ['Empty lot', 'Plans drawn', 'Lot picked', 'Foundation poured', 'Framing up', 'Walls and roof', 'Keys in hand']
+const BUILD = ['Empty lot', 'For sale', 'Plans drawn', 'Lot picked', 'Foundation poured', 'Framing up', 'Walls and roof', 'Keys in hand']
 const PLAN = ['M38 108H122', 'M44 108V72H116V108', 'M32 72L80 34L128 72Z', 'M73 108V84H87V108', 'M52 80H66V94H52Z', 'M94 80H108V94H94Z']
 const FRAME = ['M46 108V72', 'M58 108V72', 'M70 108V72', 'M90 108V72', 'M102 108V72', 'M114 108V72', 'M44 72H116', 'M36 72L80 37L124 72', 'M80 72V37', 'M63 58H97']
 function House({ stage, instant }) {
-  const save = useCount(stage >= 7, 0, 355, 900, 450, instant)
+  const done = stage >= STEPS.length
+  const save = useCount(done, 0, 355, 900, 450, instant)
   const cls = `hb${Array.from({ length: stage }, (_, i) => ` s${i + 1}`).join('')}`
   return (
     <div className={cls}>
@@ -382,7 +441,7 @@ function House({ stage, instant }) {
         <circle className="hp hp-knob" cx="84" cy="97" r="1.1" />
         <g className="hp hp-win"><rect x="52" y="80" width="14" height="14" rx="1.5" /><path d="M59 80v14M52 87h14" /></g>
         <g className="hp hp-win b"><rect x="94" y="80" width="14" height="14" rx="1.5" /><path d="M101 80v14M94 87h14" /></g>
-        <g className="hp hp-sign"><path d="M140 116V93" /><rect x="130" y="82" width="20" height="13" rx="2.5" /><polyline points="135.5 88.5 138.8 91.6 144.5 85.6" /></g>
+        <g className="hp hp-sign"><path className="post" d="M140 116V93" /><rect x="130" y="82" width="20" height="13" rx="2.5" /><path className="hp-forsale" d="M134 86.5h12M134 90.5h8" /><polyline className="hp-sold" points="135.5 88.5 138.8 91.6 144.5 85.6" pathLength="1" /></g>
         <circle className="hp hp-smoke" cx="106" cy="33" r="3.2" />
         <circle className="hp hp-smoke b" cx="111" cy="24" r="4.4" />
         <g className="hp hp-pin">
@@ -399,8 +458,8 @@ function House({ stage, instant }) {
         ))}
       </svg>
       <div className="hb-cap" key={stage}>
-        <span className="hb-n">{stage ? `0${stage} / 07` : 'Scroll'}</span>
-        <span className="hb-name">{stage >= 7 ? `Saving $${fmt(save)}/mo` : BUILD[stage]}</span>
+        <span className="hb-n">{stage ? `0${stage} / 0${STEPS.length}` : 'Scroll'}</span>
+        <span className="hb-name">{done ? `Saving $${fmt(save)}/mo` : BUILD[stage]}</span>
       </div>
     </div>
   )
@@ -467,7 +526,7 @@ export default function Flow({ onTrial }) {
         <div className="section-center">
           <div className="section-label">HOW IT FLOWS</div>
           <h2 className="section-title">Follow one borrower through the whole stack.</h2>
-          <p className="section-desc">From the first what-if to the refinance years later, one file moves through every product. Scroll and watch it get built.</p>
+          <p className="section-desc">From the open-house flyer to the refinance years later, one file moves through every product. Scroll and watch it get built.</p>
         </div>
 
         <div className="flow-track" ref={trackRef}>

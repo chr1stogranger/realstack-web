@@ -1,7 +1,7 @@
 /* ===================================================
    FLOW — "Follow one borrower through the whole stack"
    One house rides down the middle of the section, pinned in view, and gains
-   a stage at each stop (plans, lot, foundation, framing, walls and roof,
+   a stage at each stop (For Sale sign, plans, lot, foundation, framing, walls and roof,
    keys, savings); each stop's product scene plays once when it is reached.
    Same paper look as the rest of the page: white cards, hairline borders,
    navy type. On phones the house becomes a small chip pinned to the bottom
@@ -64,58 +64,63 @@
 }
 .hb-svg { display: block; width: 100%; height: auto; overflow: visible; }
 .flow:not(.is-live) .hb * { transition: none !important; animation: none !important; }
-.hb-lot { fill: none; stroke: #CBD4E1; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 0.1 6; }
+.hb-lot { fill: none; stroke: #A9B4C6; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 0.1 6; }
 .hp { transform-box: fill-box; transition: opacity 0.45s var(--ease), transform 0.7s var(--ease); }
 .hp-draw { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 0.8s var(--ease) var(--d, 0s); }
 
-/* 1 · plans (Blueprint blue), with a dimension line under them */
+/* 1 · the flyer: a For Sale sign goes up on the empty lot */
+.hb.s1 .hp-sign { opacity: 1; transform: none; }
+/* 2 · plans (Blueprint blue), with a dimension line under them */
 .hp-plan .hp-draw { stroke: #3B6BF5; stroke-width: 2.4; }
-.hb.s1 .hp-plan .hp-draw { stroke-dashoffset: 0; }
+.hb.s2 .hp-plan .hp-draw { stroke-dashoffset: 0; }
 .hp-dim { fill: none; stroke: #3B6BF5; stroke-width: 1; stroke-linecap: round; opacity: 0; }
-.hb.s1 .hp-dim { opacity: 0.6; transition-delay: 0.5s; }
-/* 2 · the lot: ground goes solid and the PricePoint pin drops on it */
+.hb.s2 .hp-dim { opacity: 0.6; transition-delay: 0.5s; }
+/* 3 · the lot: ground goes solid and the PricePoint pin drops on it */
 .hp-ground { fill: #0B2545; transform-origin: center; opacity: 0; transform: scaleX(0.04); }
-.hb.s2 .hp-ground { opacity: 1; transform: none; }
+.hb.s3 .hp-ground { opacity: 1; transform: none; }
 .hp-pin { transform-origin: center bottom; opacity: 0; transform: translateY(-36px); }
-.hb.s2 .hp-pin { opacity: 1; transform: none; transition-delay: 0.2s; }
-/* 3 · foundation */
+.hb.s3 .hp-pin { opacity: 1; transform: none; transition-delay: 0.2s; }
+/* 4 · foundation */
 .hp-slab { fill: #D5DCE7; stroke: #0B2545; stroke-width: 1.6; transform-origin: center; opacity: 0; transform: scaleX(0.15); }
-.hb.s3 .hp-slab { opacity: 1; transform: none; }
-.hb.s3 .hp-pin { opacity: 0; transform: translateY(-12px) scale(0.8); transition-delay: 0s; }
-.hb.s3 .hp-dim { opacity: 0; transition-delay: 0s; }
-/* 4 · framing */
+.hb.s4 .hp-slab { opacity: 1; transform: none; }
+.hb.s4 .hp-pin { opacity: 0; transform: translateY(-12px) scale(0.8); transition-delay: 0s; }
+.hb.s4 .hp-dim { opacity: 0; transition-delay: 0s; }
+/* 5 · framing */
 .hp-frame .hp-draw { stroke: #0B2545; stroke-width: 1.8; }
-.hb.s4 .hp-frame .hp-draw { stroke-dashoffset: 0; }
-/* 5 · walls and roof, and the drawing underneath is no longer needed */
+.hb.s5 .hp-frame .hp-draw { stroke-dashoffset: 0; }
+/* 6 · walls and roof, and the drawing underneath is no longer needed */
 .hp-wall { fill: #fff; stroke: #0B2545; stroke-width: 2; stroke-linejoin: round; transform-origin: center bottom; opacity: 0; transform: scaleY(0.05); }
-.hb.s5 .hp-wall { opacity: 1; transform: none; }
+.hb.s6 .hp-wall { opacity: 1; transform: none; }
 .hp-roof { fill: #0B2545; stroke: #0B2545; stroke-width: 3; stroke-linejoin: round; opacity: 0; transform: translateY(-16px); }
 .hp-chim { stroke-width: 1; }
-.hb.s5 .hp-roof { opacity: 1; transform: none; transition-delay: 0.3s; }
-.hb.s5 .hp-plan, .hb.s5 .hp-frame { opacity: 0; transition-delay: 0.6s; }
-/* 6 · keys: door, lit windows, smoke, and a sign in the yard */
+.hb.s6 .hp-roof { opacity: 1; transform: none; transition-delay: 0.3s; }
+.hb.s6 .hp-plan, .hb.s6 .hp-frame { opacity: 0; transition-delay: 0.6s; }
+/* 7 · keys: door, lit windows, smoke, and the sign turns into a green check */
 .hp-door { fill: #12A150; transform-origin: center bottom; opacity: 0; transform: scaleY(0.05); }
 .hp-knob { fill: #fff; opacity: 0; }
 .hp-win { transform-origin: center; opacity: 0; transform: scale(0.4); }
 .hp-win rect { fill: #FFD470; stroke: #0B2545; stroke-width: 1.6; }
 .hp-win path { fill: none; stroke: #0B2545; stroke-width: 1.2; }
 .hp-sign { transform-origin: center bottom; opacity: 0; transform: scale(0.3); }
-.hp-sign path { fill: none; stroke: #0B2545; stroke-width: 2; stroke-linecap: round; }
-.hp-sign rect { fill: #12A150; }
-.hp-sign polyline { fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.hp-sign .post { fill: none; stroke: #0B2545; stroke-width: 2; stroke-linecap: round; }
+.hp-sign rect { fill: #fff; stroke: #0B2545; stroke-width: 1.6; transition: fill 0.4s var(--ease), stroke 0.4s var(--ease); }
+.hp-forsale { fill: none; stroke: #3B6BF5; stroke-width: 1.6; stroke-linecap: round; transition: opacity 0.3s var(--ease); }
+.hp-sold { fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 0.4s var(--ease); }
 .hp-smoke { fill: #CBD4E1; opacity: 0; transform: translateY(8px) scale(0.6); transform-origin: center; }
-.hb.s6 .hp-door { opacity: 1; transform: none; }
-.hb.s6 .hp-knob { opacity: 1; transition-delay: 0.3s; }
-.hb.s6 .hp-win { opacity: 1; transform: none; transition-delay: 0.25s; }
-.hb.s6 .hp-win.b { transition-delay: 0.38s; }
-.hb.s6 .hp-sign { opacity: 1; transform: none; transition-delay: 0.6s; }
-.hb.s6 .hp-smoke { opacity: 0.95; transform: none; transition-delay: 0.75s; }
-.hb.s6 .hp-smoke.b { opacity: 0.6; transition-delay: 0.95s; }
-/* 7 · the refinance: the savings land in a stack beside the house */
+.hb.s7 .hp-door { opacity: 1; transform: none; }
+.hb.s7 .hp-knob { opacity: 1; transition-delay: 0.3s; }
+.hb.s7 .hp-win { opacity: 1; transform: none; transition-delay: 0.25s; }
+.hb.s7 .hp-win.b { transition-delay: 0.38s; }
+.hb.s7 .hp-sign rect { fill: #12A150; stroke: #12A150; transition-delay: 0.6s; }
+.hb.s7 .hp-forsale { opacity: 0; transition-delay: 0.5s; }
+.hb.s7 .hp-sold { stroke-dashoffset: 0; transition-delay: 0.8s; }
+.hb.s7 .hp-smoke { opacity: 0.95; transform: none; transition-delay: 0.75s; }
+.hb.s7 .hp-smoke.b { opacity: 0.6; transition-delay: 0.95s; }
+/* 8 · the refinance: the savings land in a stack beside the house */
 .hp-coin { opacity: 0; transform: translateY(-64px); }
 .hp-coin .c-side { fill: #D69E12; stroke: #A87708; stroke-width: 1; }
 .hp-coin .c-top { fill: #FFD470; stroke: #A87708; stroke-width: 1; }
-.hb.s7 .hp-coin {
+.hb.s8 .hp-coin {
   opacity: 1; transform: none;
   transition: opacity 0.12s linear calc(var(--i) * 0.16s + 0.15s), transform 0.42s cubic-bezier(0.5, 0, 0.9, 0.55) calc(var(--i) * 0.16s + 0.15s);
 }
@@ -125,7 +130,7 @@
 @keyframes hb-cap { from { opacity: 0; transform: translateY(5px); } }
 .hb-n { font-family: var(--mono); font-size: 0.6rem; font-weight: 600; letter-spacing: 1.3px; text-transform: uppercase; color: var(--text-muted); }
 .hb-name { font-size: 0.86rem; font-weight: 700; letter-spacing: -0.01em; color: var(--navy); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.hb.s7 .hb-name { color: #0E7A3C; }
+.hb.s8 .hb-name { color: #0E7A3C; }
 
 /* ───── The closing block: the finished house rests in the space above it ───── */
 .flow-end { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: var(--hb-end, 232px); }
@@ -169,7 +174,41 @@
 /* Checks draw themselves */
 .flow .tick polyline { stroke-dasharray: 1; stroke-dashoffset: 0; }
 
-/* ───── 1. Blueprint ───── */
+/* ───── 1. Financing Flyer (a sheet of paper inside the scene card) ───── */
+.fl-sheet { position: relative; border: 1px solid var(--border); border-radius: 10px; padding: 16px 14px 12px; background: #fff; box-shadow: 0 6px 16px rgba(11,37,69,0.07); overflow: hidden; }
+.fl-sheet::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: #3B6BF5; }
+.fl-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.fl-top strong { display: block; font-size: 1.02rem; font-weight: 800; letter-spacing: -0.03em; color: var(--navy); }
+.fl-top div span { font-size: 0.72rem; color: var(--text-secondary); }
+.fl-price { text-align: right; font-size: 1rem; font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; }
+.fl-mid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 12px; margin-top: 10px; align-items: center; }
+.fl-photo { height: 74px; border-radius: 8px; overflow: hidden; }
+.fl-photo svg { display: block; width: 100%; height: 100%; }
+.fl-feat { list-style: none; display: flex; flex-direction: column; gap: 5px; font-size: 0.72rem; font-weight: 600; color: var(--text-secondary); }
+.fl-feat li { display: flex; align-items: center; gap: 7px; }
+.fl-feat li::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: #3B6BF5; flex-shrink: 0; }
+.fl-people { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; padding: 8px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); font-size: 0.72rem; font-weight: 700; }
+.fl-people span { display: inline-flex; align-items: center; gap: 7px; }
+.fl-people i { width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--bg-surface); color: var(--text-secondary); font-style: normal; font-size: 0.54rem; font-weight: 700; }
+.fl-people i.you { background: #3B6BF5; color: #fff; }
+.fl-people em { font-style: normal; font-weight: 500; color: var(--text-muted); }
+.fl-table { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px 22px; align-items: baseline; margin-top: 10px; font-size: 0.76rem; font-weight: 600; text-align: right; }
+.fl-table .fl-h { font-family: var(--mono); font-size: 0.56rem; font-weight: 600; letter-spacing: 1.1px; text-transform: uppercase; color: var(--text-muted); }
+.fl-table .fl-l { text-align: left; font-weight: 500; color: var(--text-secondary); }
+.fl-table .tot { font-weight: 800; color: var(--navy); }
+.fl-table span.tot:not(.fl-l) { font-size: 0.95rem; letter-spacing: -0.02em; }
+.fl-promo { display: flex; align-items: center; gap: 11px; margin-top: 12px; padding: 9px 11px; border-radius: 10px; background: var(--bg-surface); font-size: 0.72rem; color: var(--text-secondary); line-height: 1.4; }
+.fl-promo b { color: var(--text-primary); }
+.fl-qr { position: relative; width: 46px; height: 46px; flex-shrink: 0; padding: 3px; border-radius: 6px; background: #fff; border: 1px solid var(--border); overflow: hidden; transform-origin: left center; }
+.fl-qr svg { display: block; width: 100%; height: 100%; }
+/* The phone's scan line passes over the code once, just before Blueprint opens. */
+.fl-scan { position: absolute; left: 0; right: 0; top: 0; height: 2px; background: #3B6BF5; box-shadow: 0 0 8px 2px rgba(59,107,245,0.45); opacity: 0; }
+.flow.is-armed .flow-step.is-on .fl-scan { animation: fl-scan 1s ease-in-out 1.55s 1 both; }
+@keyframes fl-scan { 0% { opacity: 0; transform: translateY(0); } 15%, 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(44px); } }
+.fl-toast { margin-top: 12px; }
+.fl-toast .ll-toast-ic { background: rgba(59,107,245,0.12); color: #2B4FCE; }
+
+/* ───── 2. Blueprint ───── */
 .bp-row { display: flex; align-items: baseline; justify-content: space-between; }
 .bp-price { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.03em; }
 .bp-slider { position: relative; height: 6px; border-radius: 6px; background: #E8EDF5; margin: 12px 0 16px; }
