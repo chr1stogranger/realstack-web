@@ -11,12 +11,12 @@ export function initFlow(root) {
   const $$ = (s, r = root) => [...r.querySelectorAll(s)];
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const N = 8;
-  const OPS = ['#12A150', '#0E7A3C'], BP = ['#3B6BF5', '#2B4FCE'], PP = ['#13A5A5', '#0B7577'];
+  const OPS = ['#12A150', '#0E7A3C']; // one color for every stop on the rail
   // rail label, caption under the house, product color
   const STEPS = [
     ['New lead', 'A new lead stakes out the lot', OPS],
-    ['Blueprint', 'Blueprint draws the plans', BP],
-    ['PricePoint', 'PricePoint drops a pin on the lot', PP],
+    ['Blueprint', 'Blueprint draws the plans', OPS],
+    ['PricePoint', 'PricePoint drops a pin on the lot', OPS],
     ['Leads', 'Leads pours the foundation', OPS],
     ['CRM', 'The CRM frames it up', OPS],
     ['Live Loans', 'Live Loans adds walls and roof', OPS],

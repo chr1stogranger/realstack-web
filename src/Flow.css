@@ -134,8 +134,8 @@ html.flow-pinned .header{transform:translateY(-102%)}
   background:rgba(255,255,255,.74);-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);border:1px solid rgba(255,255,255,.85);box-shadow:0 10px 26px -14px rgba(11,37,69,.4)}
 .flow .rail::before,.flow .rail::after{content:"";position:absolute;top:18px;left:calc(10px + (100% - 20px) / 16);right:calc(10px + (100% - 20px) / 16);height:2px;border-radius:2px;background:#D5DDEA}
 
-/* the thread takes each product's color as it passes that product's stop */
-.flow .rail::after{background:linear-gradient(90deg,#12A150 0%,#3B6BF5 14.3%,#13A5A5 28.6%,#12A150 42.9%,#12A150 100%);clip-path:inset(0 calc((1 - var(--pf,0)) * 100%) 0 0)}
+/* the thread and every stop share one color */
+.flow .rail::after{background:#12A150;clip-path:inset(0 calc((1 - var(--pf,0)) * 100%) 0 0)}
 .flow .rb{flex:1;min-width:0;display:grid;justify-items:center;gap:3px;position:relative;z-index:1}
 .flow .rb i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:600 .62rem/1 var(--mono);font-style:normal;background:#fff;border:1.5px solid #D5DDEA;color:var(--mute);transition:background .3s,border-color .3s,color .3s,box-shadow .3s}
 .flow .rb span{font:600 .56rem/1.2 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);white-space:nowrap}
