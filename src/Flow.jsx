@@ -1,645 +1,313 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef } from 'react'
+import { initFlow } from './flowScene.js'
 import './Flow.css'
 
-/* ───────────────────────────────────────────────────────────────────────────
-   "Follow one borrower through the stack": the scroll-driven flow section.
+/* "Follow one borrower through the whole stack": one pinned film frame. An isometric house is
+   built on a floating lot across eight stops while each stop's copy and product scene ride
+   beside it. This file is only the markup; flowScene.js builds the house and drives it.
 
-   A curved path runs down the section through a numbered node per stop and
-   is drawn as far as the page has scrolled. One house rides along it (pinned,
-   so it stays in view, swaying with the curve) and gains a stage each time a
-   stop crosses the reading line at 60% of the viewport: a For Sale sign,
-   plans, lot, foundation, framing, walls and roof, keys, and after the
-   refinance a stack of savings. When a stop is reached, its product scene also plays once. The
-   same made-up borrower (Maya Ellison) is in every scene, so the numbers have
-   to stay consistent from step to step:
-     open-house flyer at $850,000 (20% down, $5,237/mo) → the same numbers in
-     Blueprint, raised to a $925,000 plan → finds a home listed at $949,000 → 20% down, $759,200 loan
-     at 6.250% → funded → a year later 5.625% would save $355/mo.
+   One made-up borrower (Maya Ellison) is in every scene, so the numbers have to stay
+   consistent from stop to stop: a realtor's referral, buying around $850,000 -> her Blueprint,
+   raised to a $925,000 plan -> finds a home listed at $949,000 -> 20% down, $759,200 loan at
+   6.250% -> funded -> a year later 5.625% saves $355/mo.
 
-   Without JS-driven state (first paint, reduced motion) every scene shows its
-   finished state and the house is finished: the "before" states exist only
-   under .is-armed.
-   ─────────────────────────────────────────────────────────────────────────── */
-
-const sv = { 'aria-hidden': true, focusable: 'false', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round' }
-const Ic = {
-  Check: ({ s = 12, w = 3 }) => <svg {...sv} width={s} height={s} strokeWidth={w}><polyline points="20 6 9 17 4 12" pathLength="1" /></svg>,
-  Arrow: ({ s = 14 }) => <svg {...sv} width={s} height={s} strokeWidth="2"><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></svg>,
-  Grid: ({ s = 14 }) => <svg {...sv} width={s} height={s} strokeWidth="1.8"><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18" /><path d="M9 21V9" /></svg>,
-  Target: ({ s = 14 }) => <svg {...sv} width={s} height={s} strokeWidth="1.8"><circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="2" /></svg>,
-  Layers: ({ s = 14 }) => <svg {...sv} width={s} height={s} strokeWidth="1.8"><polygon points="12 2 2 7 12 12 22 7 12 2" /><polyline points="2 17 12 22 22 17" /><polyline points="2 12 12 17 22 12" /></svg>,
-  Calc: ({ s = 14 }) => <svg {...sv} width={s} height={s} strokeWidth="1.8"><rect x="4" y="2" width="16" height="20" rx="2" /><line x1="8" y1="6" x2="16" y2="6" /><line x1="8" y1="11" x2="8" y2="11" /><line x1="12" y1="11" x2="12" y2="11" /><line x1="16" y1="11" x2="16" y2="11" /><line x1="8" y1="15" x2="8" y2="15" /><line x1="12" y1="15" x2="12" y2="15" /><line x1="16" y1="15" x2="16" y2="18" /><line x1="8" y1="18" x2="12" y2="18" /></svg>,
-  Mail: ({ s = 14 }) => <svg {...sv} width={s} height={s} strokeWidth="1.8"><rect x="2" y="4" width="20" height="16" rx="2" /><polyline points="22 6 12 13 2 6" /></svg>,
-  Gift: ({ s = 14 }) => <svg {...sv} width={s} height={s} strokeWidth="1.8"><polyline points="20 12 20 22 4 22 4 12" /><rect x="2" y="7" width="20" height="5" /><line x1="12" y1="22" x2="12" y2="7" /><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z" /><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z" /></svg>,
-  Calendar: ({ s = 14 }) => <svg {...sv} width={s} height={s} strokeWidth="1.8"><rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></svg>,
-  Users: ({ s = 14 }) => <svg {...sv} width={s} height={s} strokeWidth="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>,
-  Lock: ({ s = 12 }) => <svg {...sv} width={s} height={s} strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>,
-  Pin: () => <svg aria-hidden="true" focusable="false" width="30" height="38" viewBox="0 0 30 38"><path d="M15 37C15 37 28 23.5 28 14A13 13 0 0 0 2 14C2 23.5 15 37 15 37Z" fill="#0B7577" stroke="#fff" strokeWidth="2" /><circle cx="15" cy="14" r="4.5" fill="#fff" /></svg>,
-}
-
-const fmt = (n) => Math.round(n).toLocaleString('en-US')
-const d = (s) => ({ '--d': `${s}s` })
-
-/* Eased count from → to while `play`; `instant` (reduced motion) shows the end value. */
-function useCount(play, from, to, ms, delay, instant) {
-  const [v, setV] = useState(to)
-  useEffect(() => {
-    if (instant) { setV(to); return undefined }
-    if (!play) { setV(from); return undefined }
-    let raf = 0
-    const t0 = performance.now() + delay
-    const tick = (now) => {
-      const p = Math.min(1, Math.max(0, (now - t0) / ms))
-      setV(from + (to - from) * (1 - Math.pow(1 - p, 4)))
-      if (p < 1) raf = requestAnimationFrame(tick)
-    }
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
-  }, [play, instant, from, to, ms, delay])
-  return v
-}
-
-const Shell = ({ glyph, name, meta, label, children }) => (
-  <figure className="fs" role="img" aria-label={label}>
-    <div aria-hidden="true">
-      <div className="fs-bar">
-        <span className="fs-app"><span className="fs-glyph">{glyph}</span>{name}</span>
-        <span className="fs-meta">{meta}</span>
-      </div>
-      <div className="fs-body">{children}</div>
-    </div>
-  </figure>
-)
-
-/* ─── 1. Ops Marketing: the Financing Flyer on the open-house table, and its QR ─── */
-// A stand-in for a QR code: three finder squares and a scatter of modules (it does not scan).
-const QR_DOTS = [[9,1],[11,1],[13,2],[10,3],[12,4],[9,5],[13,5],[11,6],[1,9],[3,9],[5,10],[2,11],[6,11],[4,12],[1,13],[5,13],[9,9],[11,9],[13,9],[10,10],[12,11],[9,12],[11,12],[13,13],[10,13],[15,10],[16,12],[15,14],[17,9],[17,13],[9,15],[11,16],[13,15],[15,16],[17,17],[12,17],[9,17],[16,15]]
-const Qr = () => (
-  <svg aria-hidden="true" focusable="false" viewBox="0 0 19 19" shapeRendering="crispEdges">
-    <rect width="19" height="19" fill="#fff" />
-    {[[1, 1], [13, 1], [1, 13]].map(([x, y]) => (
-      <g key={`${x}-${y}`}><rect x={x} y={y} width="5" height="5" fill="#0B2545" /><rect x={x + 1} y={y + 1} width="3" height="3" fill="#fff" /><rect x={x + 2} y={y + 2} width="1" height="1" fill="#0B2545" /></g>
-    ))}
-    {QR_DOTS.map(([x, y]) => <rect key={`${x}.${y}`} x={x} y={y} width="1" height="1" fill="#0B2545" />)}
-  </svg>
-)
-function FlyerScene() {
-  return (
-    <Shell glyph={<Ic.Layers />} name="RealStack Ops" meta="Financing Flyer"
-      label="RealStack Ops Marketing: a Financing Flyer for an open house at $850,000, co-branded with the agent Nora Castillo, showing 20% down at $5,237 a month and 10% down at $6,014 a month, with a QR code that opens the same numbers in Mortgage Blueprint.">
-      <div className="fl-sheet">
-        <div className="fl-top">
-          <div><strong>Open House</strong><span>1418 Alder Way, Oakland, CA</span></div>
-          <span className="fl-price"><span className="fs-label">Offered at</span>$850,000</span>
-        </div>
-        <div className="fl-mid">
-          <div className="fl-photo">
-            <svg aria-hidden="true" focusable="false" viewBox="0 0 120 70" preserveAspectRatio="xMidYMid slice">
-              <rect width="120" height="70" fill="#DCEBFA" /><circle cx="98" cy="16" r="7" fill="#fff" opacity="0.9" />
-              <path d="M0 56h120v14H0z" fill="#BFE3D0" /><path d="M34 56V36h52v20z" fill="#fff" /><path d="M28 37 60 16l32 21z" fill="#0B2545" />
-              <rect x="55" y="42" width="10" height="14" fill="#3B6BF5" /><rect x="40" y="41" width="9" height="8" fill="#FFD470" /><rect x="71" y="41" width="9" height="8" fill="#FFD470" />
-            </svg>
-          </div>
-          <ul className="fl-feat"><li>3 bed, 2 bath</li><li>Remodeled kitchen</li><li>Two-car garage</li></ul>
-        </div>
-        <div className="fl-people">
-          <span><i>NC</i>Nora Castillo<em>Realtor</em></span>
-          <span><i className="you">You</i>Your name<em>NMLS #</em></span>
-        </div>
-        <div className="fl-table">
-          <span /><span className="fl-h">20% down</span><span className="fl-h">10% down</span>
-          <span className="fl-l">Rate</span><span className="fx fx-rise" style={d(0.5)}>6.250%</span><span className="fx fx-rise" style={d(0.62)}>6.375%</span>
-          <span className="fl-l tot">Monthly payment</span><span className="tot fx fx-rise" style={d(0.8)}>$5,237</span><span className="tot fx fx-rise" style={d(0.92)}>$6,014</span>
-        </div>
-        <div className="fl-promo">
-          <span className="fl-qr fx fx-pop" style={d(1.2)}><Qr /><b className="fl-scan" /></span>
-          <span><b>Scan to explore these scenarios</b> in Mortgage Blueprint. Free, no sign-up.</span>
-        </div>
-      </div>
-      <div className="ll-toast fl-toast fx fx-rise" style={d(2.5)}><span className="ll-toast-ic"><Ic.Grid /></span><span>Maya scanned it at the open house. <b>Blueprint opened at $850,000.</b></span></div>
-    </Shell>
-  )
-}
-
-/* ─── 1. Mortgage Blueprint: the borrower moves the price, everything follows ─── */
-function BlueprintScene({ play, instant }) {
-  const price = useCount(play, 850000, 925000, 1200, 250, instant)
-  const pay = useCount(play, 5237, 5685, 1200, 250, instant)
-  const ctc = useCount(play, 183260, 199430, 1200, 250, instant)
-  const pct = 56 + ((price - 850000) / 75000) * 18
-  return (
-    <Shell glyph={<Ic.Grid />} name="Mortgage Blueprint" meta="Maya's Blueprint"
-      label="Mortgage Blueprint: a $925,000 purchase with 20% down shows a $5,685 monthly payment, $199,430 cash to close, and pre-qualified.">
-      <div className="bp-row">
-        <span className="fs-label">Purchase price</span>
-        <span className="bp-price">${fmt(price)}</span>
-      </div>
-      <div className="bp-slider"><span className="bp-fill" style={{ width: `${pct}%` }} /><span className="bp-thumb" style={{ left: `${pct}%` }} /></div>
-      <div className="bp-fields">
-        <span><em>Down</em>20%</span><span><em>Rate</em>6.250%</span><span><em>Term</em>30-yr fixed</span>
-      </div>
-      <div className="bp-pay">
-        <span className="fs-label">Monthly payment</span>
-        <span className="bp-pay-num">${fmt(pay)}<small>/mo</small></span>
-      </div>
-      <div className="bp-bar">
-        <span className="fx fx-grow" style={{ flex: 4556, background: '#3B6BF5', ...d(0.3) }} />
-        <span className="fx fx-grow" style={{ flex: 964, background: '#5CC9C1', ...d(0.55) }} />
-        <span className="fx fx-grow" style={{ flex: 165, background: '#A99BF2', ...d(0.7) }} />
-      </div>
-      <div className="bp-legend">
-        <span><i style={{ background: '#3B6BF5' }} />Principal &amp; interest</span>
-        <span><i style={{ background: '#5CC9C1' }} />Property tax</span>
-        <span><i style={{ background: '#A99BF2' }} />Insurance</span>
-      </div>
-      <div className="bp-tiles">
-        <div><span className="fs-label">Cash to close</span><strong>${fmt(ctc)}</strong></div>
-        <div><span className="fs-label">Pre-qualified?</span><strong className="bp-yes fx fx-pop" style={d(1.3)}><span className="tick"><Ic.Check /></span>Yes</strong></div>
-      </div>
-    </Shell>
-  )
-}
-
-/* ─── 2. PricePoint: guess a real listing, then run its numbers ─── */
-function PricePointScene({ play, instant }) {
-  const guess = useCount(play, 0, 915000, 900, 300, instant)
-  return (
-    <Shell glyph={<Ic.Target />} name="PricePoint" meta="For sale · Rockridge"
-      label="PricePoint: a guess of $915,000 on a home listed at $949,000 is 96.4% accurate, with a Run Numbers in Blueprint button.">
-      <div className="pp-map">
-        <svg aria-hidden="true" focusable="false" viewBox="0 0 400 150" preserveAspectRatio="xMidYMid slice">
-          <rect width="400" height="150" fill="#EAF0F6" />
-          <path d="M-10 118 C 60 96, 110 132, 190 108 S 330 84, 410 104 L 410 160 L -10 160 Z" fill="#D5E8F5" />
-          <path d="M250 -10 L 330 -10 L 352 44 L 274 58 Z" fill="#D9EEDD" />
-          <g stroke="#fff" strokeLinecap="round" fill="none">
-            <path d="M-10 46 L 410 22" strokeWidth="9" />
-            <path d="M-10 92 L 410 70" strokeWidth="6" />
-            <path d="M58 -10 L 96 160" strokeWidth="6" />
-            <path d="M150 -10 L 182 160" strokeWidth="9" />
-            <path d="M236 -10 L 262 160" strokeWidth="5" />
-            <path d="M330 -10 L 372 160" strokeWidth="6" />
-            <path d="M-10 132 L 150 122" strokeWidth="4" />
-          </g>
-        </svg>
-        <span className="pp-pin fx fx-drop" style={d(0.15)}><Ic.Pin /></span>
-        <span className="pp-hidden"><Ic.Lock /> Address hidden until you guess</span>
-      </div>
-      <div className="pp-facts"><span>3 bd</span><span>2 ba</span><span>1,640 sqft</span></div>
-      <div className="pp-guess">
-        <div><span className="fs-label">Your guess</span><span className="pp-amount">${fmt(guess)}</span></div>
-        <span className="pp-locked fx fx-pop" style={d(1.25)}><span className="tick"><Ic.Check /></span>Locked in</span>
-      </div>
-      <div className="pp-reveal fx fx-wipe" style={d(1.55)}>
-        <div><span className="fs-label">List price</span><strong>$949,000</strong></div>
-        <div className="pp-acc"><strong>96.4%</strong><span>accurate</span></div>
-      </div>
-      <div className="pp-run fx fx-rise" style={d(2.05)}><Ic.Calc /> Run Numbers in Blueprint <Ic.Arrow s={13} /></div>
-    </Shell>
-  )
-}
-
-/* ─── 3. Ops Leads: the pre-approval request lands with its numbers ─── */
-const LeadRow = ({ initials, name, tag, tone, line, when, fresh }) => (
-  <div className={`ld-row${fresh ? ' fresh' : ''}`}>
-    <span className="ld-av">{initials}</span>
-    <div className="ld-main">
-      <div className="ld-top"><strong>{name}</strong><span className={`ld-tag ${tone}`}>{tag}</span></div>
-      <div className="ld-sub">{line}</div>
-    </div>
-    <span className="ld-when">{when}</span>
-  </div>
-)
-function LeadsScene() {
-  return (
-    <Shell glyph={<Ic.Layers />} name="RealStack Ops" meta="Leads"
-      label="RealStack Ops Leads: Maya Ellison arrives as a Blueprint lead with her $949,000, 20% down scenario and a pre-approval request.">
-      <div className="ld-open fx fx-open" style={d(0.2)}>
-        <div><LeadRow fresh initials="ME" name="Maya Ellison" tag="BP Lead" tone="bp" line="$949,000 · 20% down · scenario attached" when="Just now" /></div>
-      </div>
-      <LeadRow initials="TB" name="Tom Brandt" tag="Pre-Approved" tone="ok" line="$680,000 · 10% down" when="2 days ago" />
-      <LeadRow initials="LP" name="Lena Park" tag="App Intake" tone="mute" line="$1,200,000 · 25% down" when="Yesterday" />
-      <div className="ld-feed">
-        <span className="fs-label">Blueprint activity</span>
-        <div className="ld-act"><i />Maya opened her Blueprint</div>
-        <div className="ld-act fx fx-rise" style={d(0.9)}><i />Changed price <b>$925,000</b><Ic.Arrow s={11} /><b>$949,000</b></div>
-        <div className="ld-act fx fx-rise" style={d(1.25)}><i className="hot" />Tapped <b>Get Pre-Approved</b></div>
-      </div>
-    </Shell>
-  )
-}
-
-/* ─── 4. Ops CRM: the stage changes, the right flow starts, nobody goes quiet ─── */
-const FLOW_EMAILS = [
-  { t: 'How Long Is Your Pre-Approval Good For?', n: 'Sent · day 1', done: true },
-  { t: "Don't Lose Your Pre-Approval", n: 'Sent · day 2', done: true },
-  { t: "Found a Home You Love? Here's What to Do Next", n: 'Up next · day 3', draft: true },
-]
-function CrmScene() {
-  return (
-    <Shell glyph={<Ic.Layers />} name="RealStack Ops" meta="CRM · Email flows"
-      label="RealStack Ops CRM: Maya Ellison moves to Pre-Approved and is enrolled in the Pre-Approved email flow; 13 emails over 7 months, two sent and the third up next, and her last reply and her agent are shown.">
-      <div className="ll-head">
-        <div><strong>Maya Ellison</strong><span>$949,000 · 20% down</span></div>
-        <span className="cl-pill"><span className="cl-a">Pre-Qualified</span><span className="cl-b"><Ic.Check s={11} /> Pre-Approved</span></span>
-      </div>
-      <div className="crm-enroll fx fx-rise" style={d(0.55)}><span className="ll-toast-ic"><Ic.Mail /></span><span>Enrolled in the <b>Pre-Approved</b> flow</span><em>13 emails · 7 months</em></div>
-      <div className="cl-list crm-list">
-        {FLOW_EMAILS.map((c, i) => (
-          <div key={c.t} className={`cl-row${c.done ? ' done' : ''}`} style={d(0.95 + i * 0.25)}>
-            <span className="tick"><Ic.Check /></span>
-            <span className="cl-t">{c.t}</span>
-            <span className={`cl-n${c.draft ? ' draft fx fx-pop' : ''}`} style={c.draft ? d(1.7) : undefined}>{c.n}</span>
-          </div>
-        ))}
-      </div>
-      <div className="rf-dates crm-foot">
-        <div className="fx fx-rise" style={d(2.1)}><span className="rf-ic"><Ic.Mail /></span>Last reply from Maya<em>2 hours ago</em></div>
-        <div className="fx fx-rise" style={d(2.3)}><span className="rf-ic"><Ic.Users /></span>Her agent, Nora Castillo<em>Partner</em></div>
-      </div>
-    </Shell>
-  )
-}
-
-/* ─── 5. Ops Live Loans: stages advance, trackers clear, everyone hears ─── */
-const STAGES = ['Setup', 'Disclosed', 'UW', 'CTC', 'Closing']
-const TRACKERS = ['Appraisal', 'Title', 'Insurance', 'Lock', 'CD']
-function LiveScene() {
-  return (
-    <Shell glyph={<Ic.Layers />} name="RealStack Ops" meta="Live Loans · synced with Arive"
-      label="RealStack Ops Live Loans: Maya Ellison's $759,200 loan moves from Setup to clear to close, with appraisal, title, insurance and lock trackers done and a Timeline email sent.">
-      <div className="ll-head">
-        <div><strong>Maya Ellison</strong><span>$759,200 · Conventional 30-yr · Purchase</span></div>
-        <span className="ll-lock"><Ic.Lock /> 21 days</span>
-      </div>
-      <div className="ll-rail">
-        <b className="ll-rail-fill" />
-        {STAGES.map((s, i) => (
-          <span key={s} className={`ll-stage${i < 4 ? ' done' : ''}${i === 3 ? ' now' : ''}`} style={d(0.3 + i * 0.5)}><i />{s}</span>
-        ))}
-      </div>
-      <div className="ll-trackers">
-        {TRACKERS.map((t, i) => (
-          <span key={t} className={`ll-tk${i < 4 ? ' done' : ''}`} style={d(1.0 + i * 0.22)}>
-            <span className="tick"><Ic.Check /></span>{t}
-          </span>
-        ))}
-      </div>
-      <div className="ll-toast fx fx-rise" style={d(2.3)}><span className="ll-toast-ic"><Ic.Mail /></span><span>Timeline email sent to <b>Maya, both agents and escrow</b></span></div>
-    </Shell>
-  )
-}
-
-/* ─── 6. Ops Closed: funded, and the follow-through checks itself off ─── */
-const CHECKS = [
-  { t: 'Funding email', n: 'Sent', done: true },
-  { t: 'Call to Maya', n: 'Done', done: true },
-  { t: 'Calls to both agents', n: 'Done', done: true },
-  { t: 'Review request', n: 'Draft ready for your OK', draft: true },
-  { t: 'Six-month check-in', n: 'On the list' },
-]
-function ClosedScene() {
-  return (
-    <Shell glyph={<Ic.Layers />} name="RealStack Ops" meta="Closed"
-      label="RealStack Ops Closed: Maya Ellison's loan is funded; the funding email and thank-you calls are checked off and a review request is drafted, waiting for approval.">
-      <div className="ll-head">
-        <div><strong>Maya Ellison</strong><span>$759,200 · Purchase</span></div>
-        <span className="cl-pill"><span className="cl-a">Closing</span><span className="cl-b"><Ic.Check s={11} /> Funded</span></span>
-      </div>
-      <div className="cl-list">
-        {CHECKS.map((c, i) => (
-          <div key={c.t} className={`cl-row${c.done ? ' done' : ''}`} style={d(0.5 + i * 0.22)}>
-            <span className="tick"><Ic.Check /></span>
-            <span className="cl-t">{c.t}</span>
-            <span className={`cl-n${c.draft ? ' draft fx fx-pop' : ''}`} style={c.draft ? d(1.5) : undefined}>{c.n}</span>
-          </div>
-        ))}
-      </div>
-    </Shell>
-  )
-}
-
-/* ─── 7. After closing: Refi Hunter flags her, the dates take care of themselves ─── */
-function RefiScene({ play, instant }) {
-  const today = useCount(play, 6.25, 5.625, 1400, 300, instant)
-  const save = useCount(play, 0, 355, 800, 1750, instant)
-  return (
-    <Shell glyph={<Ic.Layers />} name="RealStack Ops" meta="Refi Hunter"
-      label="RealStack Ops Refi Hunter: a year after closing, today's 5.625% against Maya's 6.250% would save $355 a month, with birthday and loan anniversary emails already approved.">
-      <div className="ll-head">
-        <div><strong>Maya Ellison</strong><span>Funded 12 months ago</span></div>
-      </div>
-      <div className="rf-rates">
-        <div><span className="fs-label">Her rate</span><span className="rf-rate">6.250%</span></div>
-        <span className="rf-arrow"><Ic.Arrow s={16} /></span>
-        <div><span className="fs-label">Today</span><span className="rf-rate now">{today.toFixed(3)}%</span></div>
-      </div>
-      <div className="rf-flag fx fx-wipe" style={d(1.6)}>
-        <div><span className="fs-label">A refinance would save</span><strong>${fmt(save)}<small>/mo</small></strong><span className="rf-be">Pays for itself in 11 months</span></div>
-        <span className="rf-open">Open in Blueprint <Ic.Arrow s={12} /></span>
-      </div>
-      <div className="rf-dates">
-        <div className="fx fx-rise" style={d(2.15)}><span className="rf-ic"><Ic.Gift /></span>Birthday email<em>Approved</em></div>
-        <div className="fx fx-rise" style={d(2.35)}><span className="rf-ic"><Ic.Calendar /></span>Loan anniversary, year 1<em>Approved</em></div>
-      </div>
-    </Shell>
-  )
-}
-
-const BP = { color: '#3B6BF5', deep: '#2B4FCE' }
-const PP = { color: '#13A5A5', deep: '#0B7577' }
-const OPS = { color: '#12A150', deep: '#0E7A3C' }
-
-const STEPS = [
-  {
-    ...OPS, glyph: <Ic.Layers />, product: 'RealStack Ops · Marketing', Scene: FlyerScene,
-    title: 'It starts at the open house.',
-    body: "You build a Financing Flyer for your agent's listing in a couple of minutes: the photo, the features and up to three ways to buy it, with the payments worked out. The QR code on it opens those same numbers in Mortgage Blueprint.",
-    points: ['Type the address and the photo, price and features fill in', 'Up to three financing options, payments calculated for you', 'Co-branded with your agent, ready to print or email'],
-  },
-  {
-    ...BP, glyph: <Ic.Grid />, product: 'Mortgage Blueprint', Scene: BlueprintScene,
-    title: 'One scan turns it into real numbers.',
-    body: 'Your borrower scans the flyer, opens the Blueprint you sent, or finds the free calculator on their own, and sees what the home actually costs before they fall in love with it.',
-    points: ['Payment, cash to close and what they qualify for', 'Options side by side: FHA against Conventional, a buy-down against none', 'Your name, phone and NMLS on their screen'],
-  },
-  {
-    ...PP, glyph: <Ic.Target />, product: 'PricePoint', Scene: PricePointScene,
-    title: 'Then they go house hunting.',
-    body: 'A real home for sale in their ZIP shows up inside their Blueprint. They guess the price, see how close they got, and learn the market one listing at a time.',
-    points: ['Real listings, with the price hidden until they guess', 'Run Numbers in Blueprint turns any home into a payment', 'They can challenge a spouse or their agent on the same house'],
-  },
-  {
-    ...OPS, glyph: <Ic.Layers />, product: 'RealStack Ops · Leads', Scene: LeadsScene,
-    title: 'One tap, and they are in your pipeline.',
-    body: 'Get Pre-Approved sends the exact scenario they were looking at to your Leads tab. You pick up the conversation where their math left off.',
-    points: ['The lead arrives with their numbers attached', 'Blueprint Activity shows every open and every change', 'Arive files and hand-added leads sit in the same list'],
-  },
-  {
-    ...OPS, glyph: <Ic.Layers />, product: 'RealStack Ops · CRM', Scene: CrmScene,
-    title: 'The follow-up runs itself.',
-    body: 'Between hello and a signed contract is where leads go quiet. The CRM starts the right email flow each time the file changes stage, and shows you who has stopped answering.',
-    points: ['Flows start on their own at Application Sent, Pre-Qualified and Pre-Approved', 'Set a flow to Review and every email waits for your OK', 'Last email in and out, from your Gmail or Outlook'],
-  },
-  {
-    ...OPS, glyph: <Ic.Layers />, product: 'RealStack Ops · Live Loans', Scene: LiveScene,
-    title: 'Ops tracks it to the closing table.',
-    body: 'The file moves into Live Loans, synced with Arive, from Setup through clear to close. You see what is stuck without opening your LOS.',
-    points: ['Appraisal, title, insurance, lock and CD trackers', 'One Timeline email updates the borrower, both agents and escrow', 'Lender conditions pulled in from your inbox'],
-  },
-  {
-    ...OPS, glyph: <Ic.Layers />, product: 'RealStack Ops · Closed', Scene: ClosedScene,
-    title: 'Funded is not the finish line.',
-    body: 'The Closed checklist keeps the follow-through from slipping, and Ops drafts the emails you always mean to send. Nothing goes out without your click.',
-    points: ['Funding email and thank-you calls, checked off', 'A review request drafted five business days after funding', 'Commission tracked until it is paid'],
-  },
-  {
-    ...OPS, glyph: <Ic.Layers />, product: 'RealStack Ops · Refi Hunter', Scene: RefiScene,
-    title: 'And it keeps working for years.',
-    body: "Refi Hunter watches every past client's rate. When the market would save them real money, Ops flags them with the monthly savings.",
-    points: ['Refi alerts with the monthly savings attached', 'Birthday and loan-anniversary emails, approved ahead of time', 'A refi proposal that reads their mortgage statement'],
-  },
-]
-const READ_LINE = 0.6 // a stop counts as reached when it crosses this far down the viewport
-const MARK = 44       // ...measured this many px below the stop's top edge
-
-/* ─── The build: one house, one stage per stop ───
-   1 the flyer puts a For Sale sign on the lot · 2 Blueprint draws the plans ·
-   3 PricePoint drops a pin · 4 Leads pours the foundation · 5 CRM frames it ·
-   6 Live Loans puts on walls and roof · 7 Closed hands over the keys (the sign
-   turns into a green check) · 8 Refi Hunter stacks the savings beside it.
-   Each part is hidden until its stage class (.s1 … .s8) is on, so the house
-   builds going down the page and comes apart again going back up. */
-const BUILD = ['Empty lot', 'For sale', 'Plans drawn', 'Lot picked', 'Foundation poured', 'Framing up', 'Walls and roof', 'Keys in hand']
-const PLAN = ['M38 108H122', 'M44 108V72H116V108', 'M32 72L80 34L128 72Z', 'M73 108V84H87V108', 'M52 80H66V94H52Z', 'M94 80H108V94H94Z']
-const FRAME = ['M46 108V72', 'M58 108V72', 'M70 108V72', 'M90 108V72', 'M102 108V72', 'M114 108V72', 'M44 72H116', 'M36 72L80 37L124 72', 'M80 72V37', 'M63 58H97']
-function House({ stage, instant }) {
-  const done = stage >= STEPS.length
-  const save = useCount(done, 0, 355, 900, 450, instant)
-  const cls = `hb${Array.from({ length: stage }, (_, i) => ` s${i + 1}`).join('')}`
-  return (
-    <div className={cls}>
-      <svg className="hb-svg" viewBox="0 0 160 132" focusable="false">
-        <defs>
-          {/* The plans are solid lines drawn through a dashed mask, so they can draw themselves and still read as dashed. */}
-          <mask id="hb-dash" maskUnits="userSpaceOnUse" x="0" y="0" width="160" height="132">
-            {PLAN.map((p) => <path key={p} d={p} fill="none" stroke="#fff" strokeWidth="2.4" strokeDasharray="3.4 2.8" />)}
-          </mask>
-        </defs>
-        <path className="hb-lot" d="M8 116H152" />
-        <g className="hp hp-plan" mask="url(#hb-dash)">
-          {PLAN.map((p, i) => <path key={p} className="hp-draw" d={p} pathLength="1" style={d(i * 0.1)} />)}
-        </g>
-        <path className="hp hp-dim" d="M44 125H116M44 122v6M116 122v6" />
-        <rect className="hp hp-ground" x="8" y="115" width="144" height="2" rx="1" />
-        <rect className="hp hp-slab" x="38" y="108" width="84" height="8" rx="1.5" />
-        <g className="hp hp-frame">
-          {FRAME.map((p, i) => <path key={p} className="hp-draw" d={p} pathLength="1" style={d(i * 0.07)} />)}
-        </g>
-        <rect className="hp hp-wall" x="44" y="72" width="72" height="36" />
-        <rect className="hp hp-roof hp-chim" x="100" y="42" width="10" height="24" rx="1" />
-        <path className="hp hp-roof" d="M32 73L80 35L128 73Z" />
-        <rect className="hp hp-door" x="73" y="84" width="14" height="24" rx="1.5" />
-        <circle className="hp hp-knob" cx="84" cy="97" r="1.1" />
-        <g className="hp hp-win"><rect x="52" y="80" width="14" height="14" rx="1.5" /><path d="M59 80v14M52 87h14" /></g>
-        <g className="hp hp-win b"><rect x="94" y="80" width="14" height="14" rx="1.5" /><path d="M101 80v14M94 87h14" /></g>
-        <g className="hp hp-sign"><path className="post" d="M140 116V93" /><rect x="130" y="82" width="20" height="13" rx="2.5" /><path className="hp-forsale" d="M134 86.5h12M134 90.5h8" /><polyline className="hp-sold" points="135.5 88.5 138.8 91.6 144.5 85.6" pathLength="1" /></g>
-        <circle className="hp hp-smoke" cx="106" cy="33" r="3.2" />
-        <circle className="hp hp-smoke b" cx="111" cy="24" r="4.4" />
-        <g className="hp hp-pin">
-          <g transform="translate(68.75 84) scale(0.75)">
-            <path d="M15 37C15 37 28 23.5 28 14A13 13 0 0 0 2 14C2 23.5 15 37 15 37Z" fill="#13A5A5" stroke="#fff" strokeWidth="2.4" />
-            <circle cx="15" cy="14" r="4.5" fill="#fff" />
-          </g>
-        </g>
-        {[0, 1, 2, 3, 4].map((i) => (
-          <g key={i} className="hp hp-coin" style={{ '--i': i }}>
-            <ellipse className="c-side" cx="19" cy={114.2 - i * 4.2} rx="9.5" ry="3.3" />
-            <ellipse className="c-top" cx="19" cy={112.6 - i * 4.2} rx="9.5" ry="3.3" />
-          </g>
-        ))}
-      </svg>
-      <div className="hb-cap" key={stage}>
-        <span className="hb-n">{stage ? `0${stage} / 0${STEPS.length}` : 'Scroll'}</span>
-        <span className="hb-name">{done ? `Saving $${fmt(save)}/mo` : BUILD[stage]}</span>
-      </div>
-    </div>
-  )
-}
-
-// One color per node down the path, then back to Blueprint blue where the house comes to rest.
-const THREAD = [...STEPS.map((s) => s.color), BP.color]
-
+   Inside the scene cards: .fx / .fx-pop / .fx-w / .fx-wipe / .fx-open animate in when their stop
+   turns on (delay in --d), [data-count] numbers count from data-from to data-to, and anything
+   with class x is hidden on phones. */
 export default function Flow({ onTrial }) {
-  const trackRef = useRef(null)
-  const svgRef = useRef(null)
-  const baseRef = useRef(null)
-  const progRef = useRef(null)
-  const gradRef = useRef(null)
-  const geo = useRef(null)   // the curved path's geometry (desktop only)
-  const marks = useRef([])
-  const [reduced, setReduced] = useState(() => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-  const [armed, setArmed] = useState(false)
-  const [live, setLive] = useState(false)    // one frame after arming: the house may animate from here on
-  const [reached, setReached] = useState(-1) // follows the reading line, both ways
-  const [on, setOn] = useState(-1)           // latched: a scene plays once
+  const root = useRef(null)
+  useLayoutEffect(() => initFlow(root.current), [])
 
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const onChange = () => setReduced(mq.matches)
-    mq.addEventListener('change', onChange)
-    return () => mq.removeEventListener('change', onChange)
-  }, [])
-
-  useLayoutEffect(() => {
-    const track = trackRef.current
-    const prog = progRef.current
-    if (!track || !prog) return undefined
-    setArmed(!reduced)
-    setLive(false)
-
-    // Where along the path (length and x) a given height is.
-    const at = (g, y) => {
-      const t = g.table
-      let lo = 0
-      let hi = t.length - 1
-      if (y <= t[0].y) return t[0]
-      if (y >= t[hi].y) return t[hi]
-      while (hi - lo > 1) { const m = (lo + hi) >> 1; if (t[m].y <= y) lo = m; else hi = m }
-      const a = t[lo]
-      const b = t[hi]
-      const k = (y - a.y) / Math.max(0.0001, b.y - a.y)
-      return { l: a.l + (b.l - a.l) * k, x: a.x + (b.x - a.x) * k, y }
-    }
-
-    // Stops are measured for every layout; the curved path only where its
-    // nodes are on screen (desktop). It runs through each node's real position
-    // with vertical tangents, so it reads as one S-curve.
-    const measure = () => {
-      const r = track.getBoundingClientRect()
-      marks.current = [...track.querySelectorAll('[data-flow-mark]')].map((n) => n.getBoundingClientRect().top - r.top + MARK)
-      const nodes = [...track.querySelectorAll('[data-flow-node]')].filter((n) => n.offsetParent !== null).map((n) => {
-        const b = n.getBoundingClientRect()
-        return { x: b.left - r.left + b.width / 2, y: b.top - r.top + b.height / 2 }
-      })
-      if (nodes.length < 2 || !r.width) { geo.current = null; return }
-      const sx = r.width / 2
-      let path = `M ${sx} 0 C ${sx} ${nodes[0].y * 0.55}, ${nodes[0].x} ${nodes[0].y * 0.45}, ${nodes[0].x} ${nodes[0].y}`
-      for (let i = 1; i < nodes.length; i++) {
-        const a = nodes[i - 1]
-        const b = nodes[i]
-        const k = (b.y - a.y) * 0.5
-        path += ` C ${a.x} ${a.y + k}, ${b.x} ${b.y - k}, ${b.x} ${b.y}`
-      }
-      svgRef.current.setAttribute('viewBox', `0 0 ${r.width} ${r.height}`)
-      baseRef.current.setAttribute('d', path)
-      prog.setAttribute('d', path)
-      const L = prog.getTotalLength()
-      const n = Math.max(2, Math.ceil(L / 6))
-      const table = []
-      for (let i = 0; i <= n; i++) { const l = (L * i) / n; const pt = prog.getPointAtLength(l); table.push({ l, x: pt.x, y: pt.y }) }
-      geo.current = { L, table, cx: sx }
-      gradRef.current.setAttribute('y2', r.height)
-      ;[...gradRef.current.children].forEach((stop, i) => stop.setAttribute('offset', nodes[i] ? nodes[i].y / r.height : 1))
-    }
-
-    const update = () => {
-      const r = track.getBoundingClientRect()
-      const hb = track.querySelector('.hb')
-      const g = geo.current
-      if (g && hb) {
-        // The path is drawn as far as the house, and the house follows its curve.
-        const b = hb.getBoundingClientRect()
-        const p = reduced ? g.table[g.table.length - 1] : at(g, b.top - r.top + b.height / 2)
-        prog.style.strokeDasharray = `${p.l} ${g.L + 10}`
-        prog.style.opacity = p.l < 1 ? 0 : 1
-        // Half the curve's swing: enough to ride it, without leaving the middle column.
-        hb.style.setProperty('--hx', `${((p.x - g.cx) * 0.5).toFixed(1)}px`)
-      } else if (hb) {
-        hb.style.setProperty('--hx', '0px')
-      }
-      if (reduced) return
-      const y = window.innerHeight * READ_LINE - r.top
-      let idx = -1
-      marks.current.forEach((m, i) => { if (y >= m) idx = i })
-      setReached(idx)
-      setOn((o) => Math.max(o, idx))
-    }
-
-    let raf = 0
-    const onScroll = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; update() }) }
-    const ro = new ResizeObserver(() => { measure(); update() })
-    ro.observe(track)
-    measure()
-    update()
-    // The first armed paint snaps the house to its stage; only later changes animate.
-    let raf2 = reduced ? 0 : requestAnimationFrame(() => { raf2 = requestAnimationFrame(() => setLive(true)) })
-    window.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('resize', onScroll)
-    return () => {
-      ro.disconnect()
-      window.removeEventListener('scroll', onScroll)
-      window.removeEventListener('resize', onScroll)
-      if (raf) cancelAnimationFrame(raf)
-      if (raf2) cancelAnimationFrame(raf2)
-    }
-  }, [reduced])
-
-  const stage = armed ? Math.min(STEPS.length, reached + 1) : STEPS.length
   return (
-    <section id="flow" className={`flow${armed ? ' is-armed' : ''}${live ? ' is-live' : ''}`}>
-      <div className="container">
-        <div className="section-center">
+    <section id="flow" className="flow" ref={root}>
+      <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true" focusable="false">
+        <symbol id="i-check" viewBox="0 0 24 24"><polyline points="19 7 10 16.5 5.5 12" /></symbol>
+        <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z" /></symbol>
+        <symbol id="i-pause" viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.5" /><rect x="14" y="4" width="5" height="16" rx="1.5" /></symbol>
+        <symbol id="i-layers" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2" /><polyline points="2 17 12 22 22 17" /><polyline points="2 12 12 17 22 12" /></symbol>
+        <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18" /><path d="M9 21V9" /></symbol>
+        <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="2" /></symbol>
+        <symbol id="i-arrow" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></symbol>
+        <symbol id="i-calc" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2" /><line x1="8" y1="6" x2="16" y2="6" /><line x1="8" y1="11" x2="8" y2="11" /><line x1="12" y1="11" x2="12" y2="11" /><line x1="16" y1="11" x2="16" y2="11" /><line x1="8" y1="15" x2="8" y2="15" /><line x1="12" y1="15" x2="12" y2="15" /><line x1="16" y1="15" x2="16" y2="18" /><line x1="8" y1="18" x2="12" y2="18" /></symbol>
+        <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2" /><polyline points="22 6 12 13 2 6" /></symbol>
+        <symbol id="i-gift" viewBox="0 0 24 24"><polyline points="20 12 20 22 4 22 4 12" /><rect x="2" y="7" width="20" height="5" /><line x1="12" y1="22" x2="12" y2="7" /><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z" /><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z" /></symbol>
+        <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></symbol>
+        <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></symbol>
+        <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></symbol>
+      </svg>
+
+      <div className="wrap">
+        <div className="section-center flow-head">
           <div className="section-label">HOW IT FLOWS</div>
           <h2 className="section-title">Follow one borrower through the whole stack.</h2>
-          <p className="section-desc">From the open-house flyer to the refinance years later, one file moves through every product. Scroll and watch it get built.</p>
+          <p className="section-desc">From the first lead to the refinance years later, one file moves through every product. Scroll, or press play, and watch it get built.</p>
+          <div className="acts">
+            <button type="button" className="fbtn fbtn-main" data-play=""><svg className="i-play" aria-hidden="true"><use href="#i-play" /></svg><svg className="i-pause" aria-hidden="true"><use href="#i-pause" /></svg><span data-play-label="">Watch it build</span></button>
+            <span className="hint">8 stops &middot; about 40 seconds</span>
+          </div>
         </div>
 
-        <div className="flow-track" ref={trackRef}>
-          <svg className="flow-path" ref={svgRef} aria-hidden="true" focusable="false" preserveAspectRatio="none">
-            <defs>
-              <linearGradient ref={gradRef} id="flow-thread" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1">
-                {THREAD.map((c, i) => <stop key={i} offset={i / (THREAD.length - 1)} stopColor={c} />)}
-              </linearGradient>
-            </defs>
-            <path ref={baseRef} className="flow-path-base" />
-            <path ref={progRef} className="flow-path-prog" stroke="url(#flow-thread)" />
-          </svg>
+    <div className="track" id="track">
+          <div className="stage" id="stage">
+            <div className="scene" id="scene" role="img" aria-label="An isometric house built in eight stages on a floating lot, from an empty lot at dawn to a finished home with the lights on, as one borrower's file moves through RealStack from the first lead to a refinance a year after closing.">
+              <div className="stars" id="stars" aria-hidden="true"></div>
+              <div className="sun" aria-hidden="true"></div>
+              <div className="moon" aria-hidden="true"></div>
+              <div className="cloud c1" aria-hidden="true"></div><div className="cloud c2" aria-hidden="true"></div><div className="cloud c3" aria-hidden="true"></div>
+              <svg className="hills far" viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0 170C150 110 300 150 450 130S760 80 900 135S1100 110 1200 150V300H0Z" style={{ fill: 'var(--h1,#C9DAF3)' }} /></svg>
+              <svg className="bridge" id="bridge" viewBox="0 0 200 80" aria-hidden="true" focusable="false"></svg>
+              <svg className="hills near" viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0 215C180 170 330 215 520 195S820 150 1000 200S1140 190 1200 205V300H0Z" style={{ fill: 'var(--h2,#A8C3EA)' }} /><path d="M0 258C200 228 380 265 600 248S960 225 1200 253V300H0Z" style={{ fill: 'var(--h3,#8DAEE0)' }} /></svg>
+              <div className="diorama" aria-hidden="true">
+                <svg id="iso" viewBox="96 22 468 428" focusable="false">
+                  <defs><radialGradient id="shade"><stop offset="0" stopColor="#0B2545" stopOpacity=".3" /><stop offset="1" stopColor="#0B2545" stopOpacity="0" /></radialGradient></defs>
+                  <ellipse className="shadow" cx="330" cy="430" rx="205" ry="17" fill="url(#shade)" />
+                  <g id="world"></g>
+                </svg>
+              </div>
+              <canvas id="confetti" aria-hidden="true"></canvas>
+              <nav className="rail" id="rail" aria-label="Stops"></nav>
+              <div className="cap" aria-hidden="true"><span className="cap-in" id="cap"><span className="cap-n" id="capn">08 / 08</span><span className="cap-t" id="capt">Refi Hunter stacks the savings</span></span></div>
+              <button type="button" className="fab" data-play="" aria-label="Play or pause the build"><svg className="i-play" aria-hidden="true"><use href="#i-play" /></svg><svg className="i-pause" aria-hidden="true"><use href="#i-pause" /></svg></button>
+            </div>
 
-          <div className="flow-run">
-            <div className="flow-rail" aria-hidden="true"><House stage={stage} instant={reduced} /></div>
-            <ol className="flow-steps">
-              {STEPS.map((s, i) => {
-                const play = !armed || on >= i
-                return (
-                  <li key={s.title} data-flow-mark className={`flow-step${i % 2 ? ' flip' : ''}${play ? ' is-on' : ''}${!armed || reached >= i ? ' is-reached' : ''}`} style={{ '--pc': s.color, '--pd': s.deep }}>
-                    <div className="flow-copy">
-                      <div className="flow-tag"><span className="flow-num">0{i + 1}</span><span className="flow-chip">{s.glyph}{s.product}</span></div>
-                      <h3>{s.title}</h3>
-                      <p>{s.body}</p>
-                      <ul>
-                        {s.points.map((pt) => <li key={pt}><span className="tick"><Ic.Check s={11} /></span>{pt}</li>)}
-                      </ul>
+            <ol className="panels" id="panels">
+              {/* 1 · Ops Leads: wherever the buyer came from, step one is the same. They become a lead */}
+              <li className="step ops">
+                <div className="tag"><span className="fnum">01</span><span className="prod"><svg className="ic" aria-hidden="true"><use href="#i-layers" /></svg>RealStack Ops &middot; Marketing</span></div>
+                <h3>It starts with a lead.</h3>
+                <p className="body">A realtor's referral, a CPA, a past client, social media, a lead you paid for. However buyers find you, Ops helps you bring them in. Marketing is built in, from co-branded Financing Flyers to social media campaigns, and every lead lands in one place.</p>
+                <ul className="pts"><li>Co-branded Financing Flyers, payments worked out</li><li>Social media campaigns built in</li><li>Every lead lands in one list, Arive files included</li></ul>
+                <figure className="mc" role="img" aria-label="RealStack Ops Marketing: Financing Flyers and social media campaigns are built in. Buyers come from realtor referrals, CPAs, past clients, social media and paid leads, and all of them land in one list. The newest lead is Maya Ellison, referred by the agent Nora Castillo and buying around $850,000.">
+                  <div aria-hidden="true">
+                    <div className="mc-bar"><span className="app"><i className="gl"><svg className="ic"><use href="#i-layers" /></svg></i>RealStack Ops</span><span className="lbl">Marketing</span></div>
+                    <div className="mc-body flush">
+                      <div className="mk">
+                        <span className="lbl x">Marketing, built in</span>
+                        <div className="mk-grid">
+                          <div className="mk-t fx" style={{ '--d': '.1s' }}><svg viewBox="-30 -40 60 80"><rect x="-28" y="-38" width="56" height="76" rx="6" fill="#fff" stroke="#D5DCE8" strokeWidth="1.5" /><path d="M-28-32a6 6 0 0 1 6-6h44a6 6 0 0 1 6 6v3h-56z" fill="#3B6BF5" /><rect x="-21" y="-24" width="42" height="23" rx="2.5" fill="#DCEBFA" /><path d="M-9-5v-8h18v8zM-12.5-12.5L0-20.5l12.5 8z" fill="#0B2545" /><path d="M-21 6H1M-21 13H-5" fill="none" stroke="#B8C4D6" strokeWidth="3" strokeLinecap="round" /><path d="M-21 25H-8" fill="none" stroke="#0B2545" strokeWidth="4.6" strokeLinecap="round" /><rect x="5" y="4" width="18" height="18" rx="2" fill="#fff" stroke="#0B2545" strokeWidth="1.2" /><path d="M7.5 6.5h4.5v4.5h-4.5zM15.5 6.5h4.5v4.5h-4.5zM7.5 14.5h4.5v4.5h-4.5zM15.5 14.5h2v2h-2zM18.5 17.5h2v2h-2z" fill="#0B2545" /></svg><div><b>Financing Flyers</b><small className="x">Co-branded with your agent</small></div></div>
+                          <div className="mk-t fx" style={{ '--d': '.25s' }}><svg viewBox="-30 -40 60 80"><rect x="-28" y="-38" width="56" height="76" rx="6" fill="#fff" stroke="#D5DCE8" strokeWidth="1.5" /><circle cx="-16" cy="-27" r="5.5" fill="#12A150" /><path d="M-6-27H12" fill="none" stroke="#B8C4D6" strokeWidth="3" strokeLinecap="round" /><rect x="-21" y="-17" width="42" height="30" rx="3" fill="#DDF3E6" /><path d="M-10 8v-10h20v10zM-14-1.5L0-11l14 9.5z" fill="#0E7A3C" /><path d="M-21 21H14M-21 28H-2" fill="none" stroke="#B8C4D6" strokeWidth="3" strokeLinecap="round" /></svg><div><b>Social campaigns</b><small className="x">Built into Ops</small></div></div>
+                        </div>
+                      </div>
+                      <div className="src">
+                        <span className="lbl x">However they find you</span>
+                        <div className="src-chips"><span className="on fx fx-pop" style={{ '--d': '.15s' }}>Realtor referral</span><span className="fx fx-pop" style={{ '--d': '.3s' }}>CPA</span><span className="fx fx-pop" style={{ '--d': '.45s' }}>Past client</span><span className="fx fx-pop" style={{ '--d': '.6s' }}>Social media</span><span className="fx fx-pop" style={{ '--d': '.75s' }}>Paid lead</span></div>
+                      </div>
+                      <div className="fx-open" style={{ '--d': '1.2s' }}><div>
+                        <div className="ld-row fresh"><span className="ld-av">ME</span><div className="ld-main"><div className="ld-top"><b>Maya Ellison</b><span className="ld-tag ok">New lead</span></div><div className="ld-sub">Buying around $850,000 &middot; referred by Nora Castillo</div></div><span className="ld-when">Just now</span></div>
+                      </div></div>
+                      <div className="ld-row x last"><span className="ld-av">TB</span><div className="ld-main"><div className="ld-top"><b>Tom Brandt</b><span className="ld-tag ok">Pre-Approved</span></div><div className="ld-sub">$680,000 &middot; 10% down</div></div><span className="ld-when">2 days ago</span></div>
                     </div>
-                    <div className="flow-nodecol"><span className="flow-node" data-flow-node aria-hidden="true">{i + 1}</span></div>
-                    <div className="flow-scene"><s.Scene play={play} instant={reduced} /></div>
-                  </li>
-                )
-              })}
+                  </div>
+                </figure>
+              </li>
+
+              {/* 2 · Mortgage Blueprint: every buyer lead gets one; the borrower moves the price, everything follows */}
+              <li className="step bp">
+                <div className="tag"><span className="fnum">02</span><span className="prod"><svg className="ic" aria-hidden="true"><use href="#i-grid" /></svg>Mortgage Blueprint</span></div>
+                <h3>Every buyer gets a Blueprint.</h3>
+                <p className="body">Every buyer lead gets their own Blueprint, whether an agent referred them, they scanned a flyer, or they found your free calculator on their own. You send it from your own Gmail, and they see what the home actually costs before they fall in love with it.</p>
+                <ul className="pts"><li>Payment, cash to close and what they qualify for</li><li>Options side by side: FHA against Conventional, a buy-down against none</li><li>Your name, phone and NMLS on their screen</li></ul>
+                <figure className="mc" role="img" aria-label="Mortgage Blueprint: a $925,000 purchase with 20% down shows a $5,685 monthly payment, $199,430 cash to close, and pre-qualified.">
+                  <div aria-hidden="true">
+                    <div className="mc-bar"><span className="app"><i className="gl"><svg className="ic"><use href="#i-grid" /></svg></i>Mortgage Blueprint</span><span className="lbl">Maya's Blueprint</span></div>
+                    <div className="mc-body">
+                      <div>
+                        <div className="bp-row"><span className="lbl">Purchase price</span><span className="bp-price">$<span data-count="" data-from="850000" data-to="925000" data-ms="1200">925,000</span></span></div>
+                        <div className="bp-slider"><span className="bp-fill"></span><span className="bp-thumb"></span></div>
+                      </div>
+                      <div className="pills x"><span><em>Down</em>20%</span><span><em>Rate</em>6.250%</span><span><em>Term</em>30-yr fixed</span></div>
+                      <div className="bp-pay"><span className="lbl">Monthly payment</span><span className="bp-num">$<span data-count="" data-from="5237" data-to="5685" data-ms="1200">5,685</span><small>/mo</small></span></div>
+                      <div className="split"><i className="fx-w" style={{ flex: '4556', '--c': '#3B6BF5', '--d': '.3s' }}></i><i className="fx-w" style={{ flex: '964', '--c': '#5CC9C1', '--d': '.55s' }}></i><i className="fx-w" style={{ flex: '165', '--c': '#A99BF2', '--d': '.7s' }}></i></div>
+                      <div className="legend x"><span><i style={{ '--c': '#3B6BF5' }}></i>Principal &amp; interest</span><span><i style={{ '--c': '#5CC9C1' }}></i>Property tax</span><span><i style={{ '--c': '#A99BF2' }}></i>Insurance</span></div>
+                      <div className="two">
+                        <div><span className="lbl">Cash to close</span><b><span>$<span data-count="" data-from="183260" data-to="199430" data-ms="1200">199,430</span></span></b></div>
+                        <div><span className="lbl">Pre-qualified?</span><b className="bp-yes fx fx-pop" style={{ '--d': '1.3s' }}><span className="tick"><svg><use href="#i-check" /></svg></span>Yes</b></div>
+                      </div>
+                    </div>
+                  </div>
+                </figure>
+              </li>
+
+              {/* 3 · PricePoint: guess a real listing, then run its numbers */}
+              <li className="step pp">
+                <div className="tag"><span className="fnum">03</span><span className="prod"><svg className="ic" aria-hidden="true"><use href="#i-target" /></svg>PricePoint</span></div>
+                <h3>Then they go house hunting.</h3>
+                <p className="body">A real home for sale in their ZIP shows up inside their Blueprint. They guess the price, see how close they got, and learn the market one listing at a time.</p>
+                <ul className="pts"><li>Real listings, with the price hidden until they guess</li><li>Run Numbers in Blueprint turns any home into a payment</li><li>They can challenge a spouse or their agent on the same house</li></ul>
+                <figure className="mc" role="img" aria-label="PricePoint: a guess of $915,000 on a home listed at $949,000 is 96.4% accurate, with a Run Numbers in Blueprint button.">
+                  <div aria-hidden="true">
+                    <div className="mc-bar"><span className="app"><i className="gl"><svg className="ic"><use href="#i-target" /></svg></i>PricePoint</span><span className="lbl">For sale &middot; Rockridge</span></div>
+                    <div className="mc-body">
+                      <div className="pp-map">
+                        <svg viewBox="0 0 400 150" preserveAspectRatio="xMidYMid slice"><rect width="400" height="150" fill="#EAF0F6" /><path d="M-10 118 C 60 96, 110 132, 190 108 S 330 84, 410 104 L 410 160 L -10 160 Z" fill="#D5E8F5" /><path d="M250 -10 L 330 -10 L 352 44 L 274 58 Z" fill="#D9EEDD" /><g stroke="#fff" strokeLinecap="round" fill="none"><path d="M-10 46 L 410 22" strokeWidth="9" /><path d="M-10 92 L 410 70" strokeWidth="6" /><path d="M58 -10 L 96 160" strokeWidth="6" /><path d="M150 -10 L 182 160" strokeWidth="9" /><path d="M236 -10 L 262 160" strokeWidth="5" /><path d="M330 -10 L 372 160" strokeWidth="6" /><path d="M-10 132 L 150 122" strokeWidth="4" /></g></svg>
+                        <span className="pp-pin"><svg viewBox="0 0 30 38"><path d="M15 37C15 37 28 23.5 28 14A13 13 0 0 0 2 14C2 23.5 15 37 15 37Z" fill="#0B7577" stroke="#fff" strokeWidth="2" /><circle cx="15" cy="14" r="4.5" fill="#fff" /></svg></span>
+                        <span className="pp-hidden"><svg className="ic"><use href="#i-lock" /></svg>Address hidden until you guess</span>
+                        <div className="pills soft pp-facts x"><span>3 bd</span><span>2 ba</span><span>1,640 sqft</span></div>
+                      </div>
+                      <div className="pp-guess">
+                        <div><span className="lbl">Your guess</span><span className="pp-amount">$<span data-count="" data-from="0" data-to="915000" data-ms="900" data-delay="300">915,000</span></span></div>
+                        <span className="pp-locked fx fx-pop" style={{ '--d': '1.25s' }}><span className="tick"><svg><use href="#i-check" /></svg></span>Locked in</span>
+                      </div>
+                      <div className="pp-reveal fx-wipe" style={{ '--d': '1.55s' }}>
+                        <div><span className="lbl">List price</span><b>$949,000</b></div>
+                        <div className="pp-acc"><b>96.4%</b><span>accurate</span></div>
+                      </div>
+                      <div className="pp-run fx" style={{ '--d': '2.05s' }}><svg className="ic"><use href="#i-calc" /></svg>Run Numbers in Blueprint<svg className="ic"><use href="#i-arrow" /></svg></div>
+                    </div>
+                  </div>
+                </figure>
+              </li>
+
+              {/* 4 · Ops Leads: the pre-approval request lands with its numbers */}
+              <li className="step ops">
+                <div className="tag"><span className="fnum">04</span><span className="prod"><svg className="ic" aria-hidden="true"><use href="#i-layers" /></svg>RealStack Ops &middot; Leads</span></div>
+                <h3>One tap, and they are in your pipeline.</h3>
+                <p className="body">Get Pre-Approved sends the exact scenario they were looking at to your Leads tab. You pick up the conversation where their math left off.</p>
+                <ul className="pts"><li>The lead arrives with their numbers attached</li><li>Blueprint Activity shows every open and every change</li><li>Arive files and hand-added leads sit in the same list</li></ul>
+                <figure className="mc" role="img" aria-label="RealStack Ops Leads: Maya Ellison arrives as a Blueprint lead with her $949,000, 20% down scenario and a pre-approval request.">
+                  <div aria-hidden="true">
+                    <div className="mc-bar"><span className="app"><i className="gl"><svg className="ic"><use href="#i-layers" /></svg></i>RealStack Ops</span><span className="lbl">Leads</span></div>
+                    <div className="mc-body flush">
+                      <div className="fx-open" style={{ '--d': '.2s' }}><div>
+                        <div className="ld-row fresh"><span className="ld-av">ME</span><div className="ld-main"><div className="ld-top"><b>Maya Ellison</b><span className="ld-tag bp">BP Lead</span></div><div className="ld-sub">$949,000 &middot; 20% down &middot; scenario attached</div></div><span className="ld-when">Just now</span></div>
+                      </div></div>
+                      <div className="ld-row"><span className="ld-av">TB</span><div className="ld-main"><div className="ld-top"><b>Tom Brandt</b><span className="ld-tag ok">Pre-Approved</span></div><div className="ld-sub">$680,000 &middot; 10% down</div></div><span className="ld-when">2 days ago</span></div>
+                      <div className="ld-row x"><span className="ld-av">LP</span><div className="ld-main"><div className="ld-top"><b>Lena Park</b><span className="ld-tag mute">App Intake</span></div><div className="ld-sub">$1,200,000 &middot; 25% down</div></div><span className="ld-when">Yesterday</span></div>
+                      <div className="ld-feed">
+                        <span className="lbl">Blueprint activity</span>
+                        <div className="ld-act x"><i></i>Maya opened her Blueprint</div>
+                        <div className="ld-act fx" style={{ '--d': '.9s' }}><i></i>Changed price <b>$925,000</b><svg className="ic"><use href="#i-arrow" /></svg><b>$949,000</b></div>
+                        <div className="ld-act fx" style={{ '--d': '1.25s' }}><i className="hot"></i>Tapped <b>Get Pre-Approved</b></div>
+                      </div>
+                    </div>
+                  </div>
+                </figure>
+              </li>
+
+              {/* 5 · Ops CRM: the stage changes, the right flow starts, nobody goes quiet */}
+              <li className="step ops">
+                <div className="tag"><span className="fnum">05</span><span className="prod"><svg className="ic" aria-hidden="true"><use href="#i-layers" /></svg>RealStack Ops &middot; CRM</span></div>
+                <h3>The follow-up runs itself.</h3>
+                <p className="body">Between hello and a signed contract is where leads go quiet. The CRM starts the right email flow each time the file changes stage, and shows you who has stopped answering.</p>
+                <ul className="pts"><li>Flows start on their own at Application Sent, Pre-Qualified and Pre-Approved</li><li>Set a flow to Review and every email waits for your OK</li><li>Last email in and out, from your Gmail or Outlook</li></ul>
+                <figure className="mc" role="img" aria-label="RealStack Ops CRM: Maya Ellison moves to Pre-Approved and is enrolled in the Pre-Approved email flow; 13 emails over 7 months, two sent and the third up next, and her last reply and her agent are shown.">
+                  <div aria-hidden="true">
+                    <div className="mc-bar"><span className="app"><i className="gl"><svg className="ic"><use href="#i-layers" /></svg></i>RealStack Ops</span><span className="lbl">CRM &middot; Email flows</span></div>
+                    <div className="mc-body">
+                      <div className="hd"><div><b>Maya Ellison</b><small>$949,000 &middot; 20% down</small></div><span className="sw"><span className="a">Pre-Qualified</span><span className="b"><svg><use href="#i-check" /></svg>Pre-Approved</span></span></div>
+                      <div className="crm-enroll fx" style={{ '--d': '.95s' }}><i><svg className="ic"><use href="#i-mail" /></svg></i><span>Enrolled in the <b>Pre-Approved</b> flow</span><em>13 emails &middot; 7 months</em></div>
+                      <div>
+                        <div className="cl-list">
+                          <div className="cl-row done" style={{ '--d': '1.3s' }}><span className="tick"><svg><use href="#i-check" /></svg></span><span className="cl-t">How Long Is Your Pre-Approval Good For?</span><span className="cl-n">Sent &middot; day 1</span></div>
+                          <div className="cl-row done" style={{ '--d': '1.55s' }}><span className="tick"><svg><use href="#i-check" /></svg></span><span className="cl-t">Don't Lose Your Pre-Approval</span><span className="cl-n">Sent &middot; day 2</span></div>
+                          <div className="cl-row"><span className="tick"><svg><use href="#i-check" /></svg></span><span className="cl-t">Found a Home You Love? Here's What to Do Next</span><span className="cl-n draft fx fx-pop" style={{ '--d': '1.9s' }}>Up next &middot; day 3</span></div>
+                        </div>
+                        <div className="rf-dates quiet">
+                          <div className="fx" style={{ '--d': '2.2s' }}><span className="rf-ic"><svg className="ic"><use href="#i-mail" /></svg></span>Last reply from Maya<em>2 hours ago</em></div>
+                          <div className="fx x" style={{ '--d': '2.4s' }}><span className="rf-ic"><svg className="ic"><use href="#i-users" /></svg></span>Her agent, Nora Castillo<em>Partner</em></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </figure>
+              </li>
+
+              {/* 6 · Ops Live Loans: stages advance, trackers clear, everyone hears */}
+              <li className="step ops">
+                <div className="tag"><span className="fnum">06</span><span className="prod"><svg className="ic" aria-hidden="true"><use href="#i-layers" /></svg>RealStack Ops &middot; Live Loans</span></div>
+                <h3>Ops tracks it to the closing table.</h3>
+                <p className="body">The file moves into Live Loans, synced with Arive, from Setup through clear to close. You see what is stuck without opening your LOS.</p>
+                <ul className="pts"><li>Appraisal, title, insurance, lock and CD trackers</li><li>One Timeline email updates the borrower, both agents and escrow</li><li>Lender conditions pulled in from your inbox</li></ul>
+                <figure className="mc" role="img" aria-label="RealStack Ops Live Loans: Maya Ellison's $759,200 loan moves from Setup to clear to close, with appraisal, title, insurance and lock trackers done and a Timeline email sent.">
+                  <div aria-hidden="true">
+                    <div className="mc-bar"><span className="app"><i className="gl"><svg className="ic"><use href="#i-layers" /></svg></i>RealStack Ops</span><span className="lbl">Live Loans &middot; synced with Arive</span></div>
+                    <div className="mc-body">
+                      <div className="hd"><div><b>Maya Ellison</b><small>$759,200 &middot; Conventional 30-yr &middot; Purchase</small></div><span className="ll-lock"><svg className="ic"><use href="#i-lock" /></svg>21 days</span></div>
+                      <div className="ll-rail">
+                        <b className="ll-fill"></b>
+                        <span className="ll-st done first" style={{ '--d': '.3s' }}><i></i>Setup</span>
+                        <span className="ll-st done" style={{ '--d': '.8s' }}><i></i>Disclosed</span>
+                        <span className="ll-st done" style={{ '--d': '1.3s' }}><i></i>UW</span>
+                        <span className="ll-st done now" style={{ '--d': '1.8s' }}><i></i>CTC</span>
+                        <span className="ll-st" style={{ '--d': '2.3s' }}><i></i>Closing</span>
+                      </div>
+                      <div className="tks">
+                        <span className="tk done" style={{ '--d': '1s' }}><span className="tick"><svg><use href="#i-check" /></svg></span>Appraisal</span>
+                        <span className="tk done" style={{ '--d': '1.22s' }}><span className="tick"><svg><use href="#i-check" /></svg></span>Title</span>
+                        <span className="tk done" style={{ '--d': '1.44s' }}><span className="tick"><svg><use href="#i-check" /></svg></span>Insurance</span>
+                        <span className="tk done" style={{ '--d': '1.66s' }}><span className="tick"><svg><use href="#i-check" /></svg></span>Lock</span>
+                        <span className="tk" style={{ '--d': '1.88s' }}><span className="tick"><svg><use href="#i-check" /></svg></span>CD</span>
+                      </div>
+                      <div className="toast fx" style={{ '--d': '2.3s' }}><i><svg className="ic"><use href="#i-mail" /></svg></i><span>Timeline email sent to <b>Maya, both agents and escrow</b></span></div>
+                    </div>
+                  </div>
+                </figure>
+              </li>
+
+              {/* 7 · Ops Closed: funded, and the follow-through checks itself off */}
+              <li className="step ops">
+                <div className="tag"><span className="fnum">07</span><span className="prod"><svg className="ic" aria-hidden="true"><use href="#i-layers" /></svg>RealStack Ops &middot; Closed</span></div>
+                <h3>Funded is not the finish line.</h3>
+                <p className="body">The Closed checklist keeps the follow-through from slipping, and Ops drafts the emails you always mean to send. Nothing goes out without your click.</p>
+                <ul className="pts"><li>Funding email and thank-you calls, checked off</li><li>A review request drafted five business days after funding</li><li>Commission tracked until it is paid</li></ul>
+                <figure className="mc" role="img" aria-label="RealStack Ops Closed: Maya Ellison's loan is funded; the funding email and thank-you calls are checked off and a review request is drafted, waiting for approval.">
+                  <div aria-hidden="true">
+                    <div className="mc-bar"><span className="app"><i className="gl"><svg className="ic"><use href="#i-layers" /></svg></i>RealStack Ops</span><span className="lbl">Closed</span></div>
+                    <div className="mc-body">
+                      <div className="hd"><div><b>Maya Ellison</b><small>$759,200 &middot; Purchase</small></div><span className="sw"><span className="a">Closing</span><span className="b"><svg><use href="#i-check" /></svg>Funded</span></span></div>
+                      <div className="cl-list">
+                        <div className="cl-row done" style={{ '--d': '.9s' }}><span className="tick"><svg><use href="#i-check" /></svg></span><span className="cl-t">Funding email</span><span className="cl-n">Sent</span></div>
+                        <div className="cl-row done" style={{ '--d': '1.12s' }}><span className="tick"><svg><use href="#i-check" /></svg></span><span className="cl-t">Call to Maya</span><span className="cl-n">Done</span></div>
+                        <div className="cl-row done" style={{ '--d': '1.34s' }}><span className="tick"><svg><use href="#i-check" /></svg></span><span className="cl-t">Calls to both agents</span><span className="cl-n">Done</span></div>
+                        <div className="cl-row"><span className="tick"><svg><use href="#i-check" /></svg></span><span className="cl-t">Review request</span><span className="cl-n draft fx fx-pop" style={{ '--d': '1.8s' }}>Draft ready for your OK</span></div>
+                        <div className="cl-row x"><span className="tick"><svg><use href="#i-check" /></svg></span><span className="cl-t">Six-month check-in</span><span className="cl-n">On the list</span></div>
+                      </div>
+                    </div>
+                  </div>
+                </figure>
+              </li>
+
+              {/* 8 · After closing: Refi Hunter flags her, the dates take care of themselves */}
+              <li className="step ops">
+                <div className="tag"><span className="fnum">08</span><span className="prod"><svg className="ic" aria-hidden="true"><use href="#i-layers" /></svg>RealStack Ops &middot; Refi Hunter</span></div>
+                <h3>And it keeps working for years.</h3>
+                <p className="body">Refi Hunter watches every past client's rate. When the market would save them real money, Ops flags them with the monthly savings.</p>
+                <ul className="pts"><li>Refi alerts with the monthly savings attached</li><li>Birthday and loan-anniversary emails, approved ahead of time</li><li>A refi proposal that reads their mortgage statement</li></ul>
+                <figure className="mc" role="img" aria-label="RealStack Ops Refi Hunter: a year after closing, today's 5.625% against Maya's 6.250% would save $355 a month, with birthday and loan anniversary emails already approved.">
+                  <div aria-hidden="true">
+                    <div className="mc-bar"><span className="app"><i className="gl"><svg className="ic"><use href="#i-layers" /></svg></i>RealStack Ops</span><span className="lbl">Refi Hunter</span></div>
+                    <div className="mc-body">
+                      <div className="hd rf-hd"><div><b>Maya Ellison</b><small>Funded 12 months ago</small></div>
+                        <div className="rf-rates">
+                          <div><span className="lbl">Her rate</span><span className="rf-rate">6.250%</span></div>
+                          <span className="rf-arrow"><svg className="ic"><use href="#i-arrow" /></svg></span>
+                          <div><span className="lbl">Today</span><span className="rf-rate now"><span data-count="" data-from="6.25" data-to="5.625" data-dec="3" data-ms="1400" data-delay="300">5.625</span>%</span></div>
+                        </div>
+                      </div>
+                      <div className="rf-flag fx-wipe" style={{ '--d': '1.6s' }}>
+                        <div><span className="lbl">A refinance would save</span><b>$<span data-count="" data-from="0" data-to="355" data-ms="800" data-delay="1750">355</span><small>/mo</small></b><span className="rf-be">Pays for itself in 11 months</span></div>
+                        <span className="rf-open">Open in Blueprint<svg className="ic"><use href="#i-arrow" /></svg></span>
+                      </div>
+                      <div className="rf-dates x">
+                        <div className="fx" style={{ '--d': '2.15s' }}><span className="rf-ic"><svg className="ic"><use href="#i-gift" /></svg></span>Birthday email<em>Approved</em></div>
+                        <div className="fx" style={{ '--d': '2.35s' }}><span className="rf-ic"><svg className="ic"><use href="#i-cal" /></svg></span>Loan anniversary, year 1<em>Approved</em></div>
+                      </div>
+                    </div>
+                  </div>
+                </figure>
+              </li>
             </ol>
           </div>
+        </div>
 
-          <div className="flow-end" data-flow-mark>
-            <span className="flow-anchor" data-flow-node aria-hidden="true" />
-            <div className="flow-end-copy">
-              <h3>Then the next one breaks ground.</h3>
-              <p>Their refinance opens as a new Blueprint, and the same client moves through the stack a second time. That is how a closed loan becomes a client for life.</p>
-              <div className="btn-group">
-                <a href="#pricing" onClick={onTrial} className="btn btn-shimmer">Start free trial</a>
-                <a href="/guides" className="btn btn-secondary">See it step by step <Ic.Arrow /></a>
-              </div>
-              <p className="flow-fine">Sample file. Every client shown is made up.</p>
-            </div>
+        <div className="end">
+          <h3>Then the next one breaks ground.</h3>
+          <p>Their refinance opens as a new Blueprint, and the same client moves through the stack a second time. That is how a closed loan becomes a client for life.</p>
+          <div className="acts">
+            <a href="#pricing" onClick={onTrial} className="btn btn-shimmer">Start free trial</a>
+            <a href="/guides" className="btn btn-secondary">See it step by step<svg className="ic" aria-hidden="true"><use href="#i-arrow" /></svg></a>
           </div>
+          <p className="fine">Sample file. Every client shown is made up.</p>
         </div>
       </div>
     </section>
