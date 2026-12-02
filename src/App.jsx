@@ -645,7 +645,7 @@ export default function App() {
             <div className="animate delay-2">
               <div className="founder-stats">
                 <div className="founder-stat"><div className="value">1,000+</div><div className="label">Loans Closed</div></div>
-                <div className="founder-stat"><div className="value">350+</div><div className="label">Reviews</div></div>
+                <div className="founder-stat"><div className="value">300+</div><div className="label">Five-Star Reviews</div></div>
                 <div className="founder-stat"><div className="value">14yr</div><div className="label">Bay Area Network</div></div>
                 <div className="founder-stat"><div className="value">8</div><div className="label">States Licensed</div></div>
               </div>
