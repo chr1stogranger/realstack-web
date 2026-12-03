@@ -1,0 +1,75 @@
+// What the "What's inside" map on the home page shows. Hand-written for
+// visitors: every feature here is live in the product today, named by what it
+// does for the person using it. Keep it that way: no internal names, no
+// integrations detail beyond what the rest of the page already says, nothing
+// that is beta or limited to one account. x / y / r place each product on the
+// map's 1080 x 480 canvas.
+
+export const MAP_PRODUCTS = [
+  {
+    id: 'ops', name: 'RealStack Ops', short: 'Ops', color: '#12A150', ink: '#0B7A3B', x: 235, y: 240, r: 72,
+    line: 'The mortgage CRM that runs your whole book, from first lead to years after closing.',
+    features: [
+      ['Live pipeline', 'Every file between setup and funding in one table, synced from your Arive account.'],
+      ['Leads', 'Everyone not yet in contract, by stage and by last activity.'],
+      ['Lender conditions', "The lender's condition list, read from the approval letter and tracked to clear-to-close."],
+      ['Partners', 'Your real estate agents and other referral partners, with who sent you what.'],
+      ['Email flows', 'Sequences you build once, sent on a schedule with a compliance footer and an unsubscribe link.'],
+      ['Flyers', 'Compliant, co-branded flyers with a QR code that opens the numbers in Blueprint.'],
+      ['Email signatures', 'Build your signature and see which links in it get clicked.'],
+      ['Refi Hunter', "Shows which past clients would save enough at today's rates to be worth a call."],
+      ['After-closing emails', 'Review requests, refinance check-ins, birthdays and loan anniversaries drafted for you. Nothing sends without your click.'],
+      ['Commissions', 'Commission on every loan by month, including what each teammate is paid.'],
+      ['Analytics', 'Volume, conversion, loan mix and referral sources for your book.'],
+      ['Team', 'Add your assistants and processors and give each one a role.'],
+    ],
+  },
+  {
+    id: 'blueprint', name: 'Mortgage Blueprint', short: 'Blueprint', color: '#3B6BF5', ink: '#2B4FCE', x: 600, y: 240, r: 72,
+    line: 'The calculator that shows every dollar, built for the conversation between you and your client.',
+    features: [
+      ['Monthly payment', 'Price, down payment and rate, with the payment broken out line by line.'],
+      ['Closing costs', 'A cost sheet laid out like a Loan Estimate, ending in cash to close.'],
+      ['Qualifying', 'Income, debts and assets answer one question: what can I qualify for?'],
+      ['Scenarios', 'Several scenarios for one buyer, compared side by side.'],
+      ['Planning tools', 'Rent vs buy, seller net, investor, VA residual, rate and points, and tax savings.'],
+      ['Refinance', 'Does the rate drop enough, how long to break even, and does the loan pay off sooner.'],
+      ['Sharing', 'Share a Blueprint by email. Your client signs in and lands in it.'],
+      ['Live presenting', 'Walk a client through the numbers while their screen follows yours.'],
+      ['PDF worksheets', 'Download or email a fees worksheet, a refinance summary or a rate ladder.'],
+      ['Guided mode', 'Walks a first-time buyer through one step at a time.'],
+      ['Your personal link', 'Opens Blueprint with your name, license number and application link on it.'],
+      ['iPhone app', 'In the App Store, or installed to a home screen from the browser.'],
+    ],
+  },
+  {
+    id: 'pricepoint', name: 'PricePoint', short: 'PricePoint', color: '#13A5A5', ink: '#0B7577', x: 865, y: 122, r: 50,
+    line: 'Guess what homes sell for. A game that teaches a market one house at a time.',
+    features: [
+      ['Daily', 'One sold home a day. Guess the price and see how close you were.'],
+      ['Sold homes', 'Unlimited rounds on recently sold homes in a neighborhood you pick.'],
+      ['For sale', 'Predict what a home on the market now will sell for.'],
+      ['Leaderboards', 'Boards by game and period, plus one for every property.'],
+      ['Challenges', 'Send a friend the same home and go head to head.'],
+      ['Player stats', 'Your level, accuracy, badges and history.'],
+    ],
+  },
+  {
+    id: 'markets', name: 'Markets', short: 'Markets', color: '#8B7BF0', ink: '#5B42C9', x: 865, y: 368, r: 44,
+    line: 'Take a position on what real homes will sell for, with play money.',
+    features: [
+      ['Live markets', 'Real homes for sale, each one a question you can take a side on.'],
+      ['Practice', 'Warm up on sold homes near a ZIP code you choose.'],
+      ['Portfolio', 'Your positions, your balance and what they are worth.'],
+      ['Play money only', 'Balances have no cash value. For players 18 and older.'],
+    ],
+  },
+]
+
+// What passes between the products, in a visitor's words.
+export const MAP_LINKS = [
+  { from: 'ops', to: 'blueprint', text: 'Share a Blueprint straight from a lead or a loan. Your client sees their loan milestones inside it.' },
+  { from: 'blueprint', to: 'ops', text: 'Someone scans your flyer and signs in to save the numbers. They land in your pipeline as a lead.' },
+  { from: 'pricepoint', to: 'blueprint', text: 'One tap from a home in PricePoint opens Blueprint with its price filled in.', both: true },
+  { from: 'markets', to: 'blueprint', text: 'Markets and PricePoint live in the same app as Blueprint, one tap apart.', both: true },
+]

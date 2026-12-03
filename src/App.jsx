@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import Flow from './Flow.jsx'
+import FeatureMap from './FeatureMap.jsx'
 
 const LINKS = {
   blueprint: 'https://blueprint.realstack.app',
@@ -527,6 +528,9 @@ export default function App() {
           </div>
         </div>
       </section>
+
+      {/* ─── WHAT'S INSIDE: every feature on one map ─── */}
+      <FeatureMap />
 
       <div className="glow-divider"></div>
 
