@@ -36,6 +36,7 @@ export const MAP_PRODUCTS = [
       ['Refinance', 'Does the rate drop enough, how long to break even, and does the loan pay off sooner.'],
       ['Sharing', 'Share a Blueprint by email. Your client signs in and lands in it.'],
       ['Live presenting', 'Walk a client through the numbers while their screen follows yours.'],
+      ['Borrower changes', 'See every number your client changed in their Blueprint, when, and what it was before. Only you and your team see it.'],
       ['PDF worksheets', 'Download or email a fees worksheet, a refinance summary or a rate ladder.'],
       ['Guided mode', 'Walks a first-time buyer through one step at a time.'],
       ['Your personal link', 'Opens Blueprint with your name, license number and application link on it.'],
