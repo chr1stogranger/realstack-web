@@ -98,7 +98,9 @@ export default function FeatureMap() {
                       const sin = Math.sin(ang)
                       const cx = p.x + (p.r + RING) * cos
                       const cy = p.y + (p.r + RING) * sin
-                      const side = cos > 0.25 ? 'start' : cos < -0.25 ? 'end' : 'middle'
+                      // Only a name right at 12 or 6 o'clock is centered: with an odd count the two
+                      // names either side of the top are close to vertical and would run together.
+                      const side = cos > 0.05 ? 'start' : cos < -0.05 ? 'end' : 'middle'
                       return (
                         <g key={name} className={`dot${on && lit === k ? ' lit' : ''}`}
                           onMouseEnter={() => { if (on) setLit(k) }} onMouseLeave={() => setLit(null)} onClick={() => { setPick(p.id); setLit(k) }}>
