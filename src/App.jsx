@@ -7,9 +7,9 @@ const LINKS = {
   pricepoint: 'https://blueprint.realstack.app/pricepoint',
   markets: 'https://blueprint.realstack.app/markets',
   ops: 'https://ops.realstack.app',
-  calendly: 'https://calendly.com/chrisgranger',
+  demo: 'https://calendar.google.com/calendar/appointments/schedules/AcZssZ1-8azd5gDvrV_6Sy8_ws2wgYkiepiDuq7YQabFb65XXQYsLctpI8sQRlugPxlohYtwS0MLixrK',
   substack: 'https://chrisgranger.substack.com',
-  linkedin: 'https://www.linkedin.com/in/christogranger/',
+  linkedin: 'https://www.linkedin.com/in/chris-granger-99280626/',
 }
 
 /* ─── Icon components (Feather-style, 24x24) ─── */
@@ -594,7 +594,7 @@ export default function App() {
           <div className="pricing-fine">
             <p>Extra assistant or processor seats are $25/mo each. Ops connects to your own Arive account.</p>
             <p>14 days free, no card needed. Billed monthly, or yearly on Ops + Blueprint. Cancel anytime; no refunds for partial months. <a href="/billing">Billing and cancellation policy</a>.</p>
-            <p>Blueprint is always free for homebuyers. 10 or more loan officers? <a href={LINKS.calendly} target="_blank" rel="noopener noreferrer">Let's talk</a>.</p>
+            <p>Blueprint is always free for homebuyers. 10 or more loan officers? <a href={LINKS.demo} target="_blank" rel="noopener noreferrer">Let's talk</a>.</p>
           </div>
         </div>
       </section>
@@ -686,7 +686,7 @@ export default function App() {
           )}
           <div style={{marginTop:40,display:'flex',gap:12,justifyContent:'center',flexWrap:'wrap'}}>
             <a href={LINKS.blueprint} target="_blank" rel="noopener noreferrer" className="btn btn-white">Try Blueprint Free</a>
-            <a href={LINKS.calendly} target="_blank" rel="noopener noreferrer" className="btn btn-secondary">Schedule a Demo</a>
+            <a href={LINKS.demo} target="_blank" rel="noopener noreferrer" className="btn btn-secondary">Schedule a Demo</a>
           </div>
         </div>
       </section>
@@ -761,7 +761,7 @@ export default function App() {
                 <a href="https://www.chrisgrangermortgage.com/" target="_blank" rel="noopener noreferrer">Work with Chris</a>
                 <a href={LINKS.substack} target="_blank" rel="noopener noreferrer">Newsletter</a>
                 <a href={LINKS.linkedin} target="_blank" rel="noopener noreferrer">LinkedIn</a>
-                <a href={LINKS.calendly} target="_blank" rel="noopener noreferrer">Schedule a Call</a>
+                <a href={LINKS.demo} target="_blank" rel="noopener noreferrer">Schedule a Call</a>
               </div>
               <div className="footer-col">
                 <h3>Legal</h3>

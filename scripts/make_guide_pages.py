@@ -15,7 +15,7 @@
 import sys, html, os, re
 
 ROOT = sys.argv[1] if len(sys.argv) > 1 else '.'
-CAL = 'https://calendly.com/chrisgranger'
+CAL = 'https://calendar.google.com/calendar/appointments/schedules/AcZssZ1-8azd5gDvrV_6Sy8_ws2wgYkiepiDuq7YQabFb65XXQYsLctpI8sQRlugPxlohYtwS0MLixrK'
 BP = 'https://blueprint.realstack.app'
 APP_STORE = 'https://apps.apple.com/us/app/mortgage-blueprint/id6773117288'
 BASE = 'https://www.realstack.app'

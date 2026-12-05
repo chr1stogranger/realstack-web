@@ -4,7 +4,7 @@
 # poster.jpg / poster-tall.jpg; public/demo/demo.js picks the shape.
 import sys, html
 ROOT = sys.argv[1]
-CAL = 'https://calendly.com/chrisgranger'
+CAL = 'https://calendar.google.com/calendar/appointments/schedules/AcZssZ1-8azd5gDvrV_6Sy8_ws2wgYkiepiDuq7YQabFb65XXQYsLctpI8sQRlugPxlohYtwS0MLixrK'
 PAGES = {
   'ops': dict(
     title='RealStack Ops Demo', name='RealStack Ops', secs=48,
