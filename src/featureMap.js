@@ -29,6 +29,7 @@ export const MAP_PRODUCTS = [
     line: 'The calculator that shows every dollar, built for the conversation between you and your client.',
     features: [
       ['Monthly payment', 'Price, down payment and rate, with the payment broken out line by line.'],
+      ['Payment over time', 'Watch the payment shift from interest to paying down the loan, year by year, and see what paying extra each month saves.'],
       ['Closing costs', 'A cost sheet laid out like a Loan Estimate, ending in cash to close.'],
       ['Qualifying', 'Income, debts and assets answer one question: what can I qualify for?'],
       ['Scenarios', 'Several scenarios for one buyer, compared side by side.'],
