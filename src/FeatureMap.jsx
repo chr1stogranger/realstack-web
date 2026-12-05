@@ -101,13 +101,15 @@ export default function FeatureMap() {
                       // Only a name right at 12 or 6 o'clock is centered: with an odd count the two
                       // names either side of the top are close to vertical and would run together.
                       const side = cos > 0.05 ? 'start' : cos < -0.05 ? 'end' : 'middle'
+                      // The centered name sits one line further out, clear of the names either side of it.
+                      const drop = side === 'middle' ? 12 * Math.sign(sin) : 0
                       return (
                         <g key={name} className={`dot${on && lit === k ? ' lit' : ''}`}
                           onMouseEnter={() => { if (on) setLit(k) }} onMouseLeave={() => setLit(null)} onClick={() => { setPick(p.id); setLit(k) }}>
                           <circle cx={cx} cy={cy} r="9" fill="transparent" />
                           <circle cx={cx} cy={cy} r="3.8" className="pip" style={{ transformOrigin: `${cx}px ${cy}px` }}>{!on && <title>{name}</title>}</circle>
                           {on && (
-                            <text x={p.x + (p.r + RING + 12) * cos} y={p.y + (p.r + RING + 13) * sin + 0.5} textAnchor={side} className="tag" style={{ animationDelay: `${k * 28}ms` }}>{name}</text>
+                            <text x={p.x + (p.r + RING + 12) * cos} y={p.y + (p.r + RING + 13) * sin + 0.5 + drop} textAnchor={side} className="tag" style={{ animationDelay: `${k * 28}ms` }}>{name}</text>
                           )}
                         </g>
                       )
