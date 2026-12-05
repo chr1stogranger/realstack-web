@@ -36,6 +36,7 @@ export const MAP_PRODUCTS = [
       ['Refinance', 'Does the rate drop enough, how long to break even, and does the loan pay off sooner.'],
       ['Home insurance by ZIP', 'See what homes in a California ZIP pay for insurance, the fire zone at the address, and how hard it may be to insure.'],
       ['Tax bill lookup', "Pull the current owner's property tax bill by address. In 29 California counties the tax rate and fixed assessments come straight off the county's bill."],
+      ['Homes beside the numbers', 'Open the homes for sale next to the calculator and the payment follows each one you look at. In the cities PricePoint covers.'],
       ['Sharing', 'Share a Blueprint by email. Your client signs in and lands in it.'],
       ['Live presenting', 'Walk a client through the numbers while their screen follows yours.'],
       ['Borrower changes', 'See every number your client changed in their Blueprint, when, and what it was before. Only you and your team see it.'],
@@ -73,6 +74,6 @@ export const MAP_PRODUCTS = [
 export const MAP_LINKS = [
   { from: 'ops', to: 'blueprint', text: 'Share a Blueprint straight from a lead or a loan. Your client sees their loan milestones inside it.' },
   { from: 'blueprint', to: 'ops', text: 'Someone scans your flyer and signs in to save the numbers. They land in your pipeline as a lead.' },
-  { from: 'pricepoint', to: 'blueprint', text: 'One tap from a home in PricePoint opens Blueprint with its price filled in.', both: true },
+  { from: 'pricepoint', to: 'blueprint', text: 'Side by side, Blueprint follows the home you are looking at in PricePoint: price, address and HOA dues filled in.', both: true },
   { from: 'markets', to: 'blueprint', text: 'Markets and PricePoint live in the same app as Blueprint, one tap apart.', both: true },
 ]
