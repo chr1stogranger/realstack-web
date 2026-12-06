@@ -130,6 +130,8 @@ html.flow-pinned .header{transform:translateY(-102%);visibility:hidden;transitio
 
 /* rail, caption and play control sit on the sky as glass */
 .flow .rail,.flow .cap,.flow .fab{display:none}
+/* with reduced motion there is nothing to play, so the Watch it build button and its hint stay out */
+.flow:not(.armed) .flow-head .acts{display:none}
 .flow.armed .rail{display:flex;position:absolute;z-index:4;top:12px;left:12px;right:12px;margin-inline:auto;max-width:660px;padding:8px 10px 7px;border-radius:20px;
   background:rgba(255,255,255,.74);-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);border:1px solid rgba(255,255,255,.85);box-shadow:0 10px 26px -14px rgba(11,37,69,.4)}
 .flow .rail::before,.flow .rail::after{content:"";position:absolute;top:18px;left:calc(10px + (100% - 20px) / 16);right:calc(10px + (100% - 20px) / 16);height:2px;border-radius:2px;background:#D5DDEA}
