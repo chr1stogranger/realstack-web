@@ -11,6 +11,24 @@
  *
  * Env: WAITLIST_API_KEY (same value as in the Ops Vercel project).
  */
+
+// Per-IP limit, the same shape as /api/signup and /api/waitlist. The edge cache
+// answers most page views; this only stops someone hammering the function.
+const RATE_WINDOW_MS = 10 * 60 * 1000 // 10 min
+const RATE_MAX = 30
+const rateMap = new Map()
+function rateLimited(ip) {
+  const now = Date.now()
+  if (rateMap.size > 5000) rateMap.clear() // cap memory
+  const entry = rateMap.get(ip)
+  if (!entry || now - entry.start > RATE_WINDOW_MS) {
+    rateMap.set(ip, { start: now, count: 1 })
+    return false
+  }
+  entry.count++
+  return entry.count > RATE_MAX
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'Method not allowed' })
@@ -18,6 +36,11 @@ export default async function handler(req, res) {
   const unknown = () => {
     res.setHeader('Cache-Control', 'public, s-maxage=60')
     return res.status(200).json({ remaining: null })
+  }
+  const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown'
+  if (rateLimited(ip)) {
+    res.setHeader('Retry-After', '600')
+    return res.status(429).json({ remaining: null })
   }
   const key = process.env.WAITLIST_API_KEY
   if (!key) {
