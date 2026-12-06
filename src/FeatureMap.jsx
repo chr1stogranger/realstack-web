@@ -49,7 +49,16 @@ export default function FeatureMap() {
         <div className="fmap-tabs animate delay-2" role="tablist" aria-label="Products">
           {MAP_PRODUCTS.map((p) => (
             <button key={p.id} type="button" role="tab" id={`${uid}-tab-${p.id}`} aria-selected={p.id === pick} aria-controls={`${uid}-panel`}
-              className={`fmap-tab${p.id === pick ? ' on' : ''}`} style={{ '--c': p.color, '--ink': p.ink }} onClick={() => choose(p.id)}>
+              tabIndex={p.id === pick ? 0 : -1}
+              className={`fmap-tab${p.id === pick ? ' on' : ''}`} style={{ '--c': p.color, '--ink': p.ink }} onClick={() => choose(p.id)}
+              onKeyDown={(e) => {
+                if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
+                e.preventDefault()
+                const i = MAP_PRODUCTS.findIndex((x) => x.id === p.id)
+                const n = MAP_PRODUCTS[(i + (e.key === 'ArrowRight' ? 1 : MAP_PRODUCTS.length - 1)) % MAP_PRODUCTS.length]
+                choose(n.id)
+                document.getElementById(`${uid}-tab-${n.id}`)?.focus()
+              }}>
               <i aria-hidden="true" />{p.short}<span>{p.features.length}</span>
             </button>
           ))}
