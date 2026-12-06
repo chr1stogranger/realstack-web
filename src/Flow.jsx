@@ -49,7 +49,7 @@ export default function Flow({ onTrial }) {
 
     <div className="track" id="track">
           <div className="stage" id="stage">
-            <div className="scene" id="scene" role="img" aria-label="An isometric house built in eight stages on a floating lot, from an empty lot at dawn to a finished home with the lights on, as one borrower's file moves through RealStack from the first lead to a refinance a year after closing.">
+            <div className="scene" id="scene">
               <div className="stars" id="stars" aria-hidden="true"></div>
               <div className="sun" aria-hidden="true"></div>
               <div className="moon" aria-hidden="true"></div>
@@ -57,7 +57,7 @@ export default function Flow({ onTrial }) {
               <svg className="hills far" viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0 170C150 110 300 150 450 130S760 80 900 135S1100 110 1200 150V300H0Z" style={{ fill: 'var(--h1,#C9DAF3)' }} /></svg>
               <svg className="bridge" id="bridge" viewBox="0 0 200 80" aria-hidden="true" focusable="false"></svg>
               <svg className="hills near" viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0 215C180 170 330 215 520 195S820 150 1000 200S1140 190 1200 205V300H0Z" style={{ fill: 'var(--h2,#A8C3EA)' }} /><path d="M0 258C200 228 380 265 600 248S960 225 1200 253V300H0Z" style={{ fill: 'var(--h3,#8DAEE0)' }} /></svg>
-              <div className="diorama" aria-hidden="true">
+              <div className="diorama" role="img" aria-label="An isometric house built in eight stages on a floating lot, from an empty lot at dawn to a finished home with the lights on, as one borrower's file moves through RealStack from the first lead to a refinance a year after closing.">
                 <svg id="iso" viewBox="96 22 468 428" focusable="false">
                   <defs><radialGradient id="shade"><stop offset="0" stopColor="#0B2545" stopOpacity=".3" /><stop offset="1" stopColor="#0B2545" stopOpacity="0" /></radialGradient></defs>
                   <ellipse className="shadow" cx="330" cy="430" rx="205" ry="17" fill="url(#shade)" />
