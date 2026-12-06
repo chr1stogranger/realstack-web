@@ -331,7 +331,8 @@ export default function App() {
   // total: a full "25 left" would tell visitors nobody has claimed one yet
   // (Chris, 2026-12-01). Until then the offer reads as it always has.
   // The pricing box shows the count at any number, the full 10 included (Chris, 2026-12-01).
-  const spotsBox = founderOn && spots ? spots : null
+  // Once the last spot is gone there is no box: "0 spots remaining" never sits beside a live Claim button.
+  const spotsBox = founderOn && spots && spots.remaining > 0 ? spots : null
   // The hero chip waits until a spot has been taken.
   const spotsShown = spotsBox && spots.remaining < spots.cap ? spots : null
 
