@@ -53,9 +53,12 @@ export default async function handler(req, res) {
     return res.status(429).json({ error: 'Too many requests. Please try again later.' })
   }
 
-  const { email, name, phone, plan, company } = req.body || {}
+  const { email, name, phone, plan, rs_hp_trap: trap } = req.body || {}
   // Honeypot: real people never see or fill this field. Pretend success.
-  if (company && String(company).trim()) {
+  // It is NOT called "company" any more: browsers autofill a field by that
+  // name, which silently dropped real signups (2026-12-07). A "company" value
+  // from a page loaded before the rename is ignored, never treated as a bot.
+  if (trap && String(trap).trim()) {
     return res.status(200).json({ ok: true })
   }
 

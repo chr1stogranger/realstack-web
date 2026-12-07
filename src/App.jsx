@@ -319,7 +319,7 @@ export default function App() {
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [phone, setPhone] = useState('')
-  const [company, setCompany] = useState('') // honeypot, stays empty for humans
+  const [company, setCompany] = useState('') // honeypot, stays empty for humans. Never name its input after something a browser autofills: "company" silently dropped real signups (2026-12-07)
   const [waitlistStatus, setWaitlistStatus] = useState(null) // null | 'loading' | 'success' | 'error'
   // "Start free trial": a dialog that emails a link; clicking it in Ops creates
   // the workspace (api/signup.js → Ops api/_signupCore.js).
@@ -355,7 +355,7 @@ export default function App() {
       const res = await fetch('/api/signup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ plan: signup.plan, name: signup.name, email: signup.email, phone: signup.phone, company: signup.company }),
+        body: JSON.stringify({ plan: signup.plan, name: signup.name, email: signup.email, phone: signup.phone, rs_hp_trap: signup.company }),
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || 'Could not start your trial. Please try again.')
@@ -374,7 +374,7 @@ export default function App() {
       const res = await fetch('/api/waitlist', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, firstName, lastName, phone, company })
+        body: JSON.stringify({ email, firstName, lastName, phone, rs_hp_trap: company })
       })
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))
@@ -666,7 +666,7 @@ export default function App() {
           <h2>The platform is live.<br/>The waitlist is for what's next.</h2>
           <p>Blueprint is free to use today, and Ops is open for 14-day trials. Join the waitlist for new products and platform updates before anyone else.</p>
           <form className="waitlist-form" onSubmit={handleWaitlist}>
-            <input type="text" name="company" value={company} onChange={e => setCompany(e.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" style={{position:'absolute',left:'-9999px'}} />
+            <input type="text" name="rs_hp_trap" data-1p-ignore data-lpignore="true" data-form-type="other" value={company} onChange={e => setCompany(e.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" style={{position:'absolute',left:'-9999px'}} />
             <label htmlFor="wl-first" className="sr-only">First name</label>
             <input id="wl-first" type="text" placeholder="First name" autoComplete="given-name" maxLength={100} value={firstName} onChange={e => setFirstName(e.target.value)} disabled={waitlistStatus === 'loading'} />
             <label htmlFor="wl-last" className="sr-only">Last name</label>
@@ -710,7 +710,7 @@ export default function App() {
               <form onSubmit={submitSignup}>
                 <div className="label">START FREE TRIAL</div>
                 <h3 id="signup-title">14 days free. No card needed.</h3>
-                <input type="text" name="company" value={signup.company} onChange={e => setSignup(s => ({ ...s, company: e.target.value }))} tabIndex={-1} autoComplete="off" aria-hidden="true" style={{position:'absolute',left:'-9999px'}} />
+                <input type="text" name="rs_hp_trap" data-1p-ignore data-lpignore="true" data-form-type="other" value={signup.company} onChange={e => setSignup(s => ({ ...s, company: e.target.value }))} tabIndex={-1} autoComplete="off" aria-hidden="true" style={{position:'absolute',left:'-9999px'}} />
                 <label htmlFor="su-plan">Plan</label>
                 <select id="su-plan" value={signup.plan} onChange={e => setSignup(s => ({ ...s, plan: e.target.value }))}>
                   {SIGNUP_PLANS.filter(o => o.plan !== 'founder' || founderOn).map(o => <option key={o.plan} value={o.plan}>{o.label}</option>)}
