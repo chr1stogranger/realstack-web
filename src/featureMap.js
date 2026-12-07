@@ -34,6 +34,7 @@ export const MAP_PRODUCTS = [
       ['Qualifying', 'Income, debts and assets answer one question: what can I qualify for?'],
       ['Scenarios', 'Several scenarios for one buyer, compared side by side.'],
       ['Planning tools', "Rent vs buy, seller net, investor, rate and points, and tax savings. On a VA loan: how much entitlement is left, the most a veteran can borrow with $0 down, and VA's residual income test."],
+      ['Down payment optimizer', 'Put more down, or keep the money invested? See the market return it would take to come out ahead, with mortgage insurance, taxes and time counted.'],
       ['Refinance', 'Does the rate drop enough, how long to break even, and does the loan pay off sooner.'],
       ['Home insurance by ZIP', 'See what homes in a California ZIP pay for insurance, the fire zone at the address, and how hard it may be to insure.'],
       ['Tax bill lookup', "Pull the current owner's property tax bill by address. In 29 California counties the tax rate and fixed assessments come straight off the county's bill."],
