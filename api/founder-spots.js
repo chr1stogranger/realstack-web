@@ -2,7 +2,7 @@
  * /api/founder-spots.js: how many founding-member spots are left.
  *
  * Asks RealStack Ops for the live count (the same one checkout enforces) with
- * the shared key /api/waitlist and /api/signup use, and lets Vercel's edge
+ * the shared key /api/signup uses, and lets Vercel's edge
  * cache the answer for five minutes so page views don't reach Ops.
  *
  * Answers { remaining, cap, open }. If Ops can't be reached it answers
@@ -12,7 +12,7 @@
  * Env: WAITLIST_API_KEY (same value as in the Ops Vercel project).
  */
 
-// Per-IP limit, the same shape as /api/signup and /api/waitlist. The edge cache
+// Per-IP limit, the same shape as /api/signup. The edge cache
 // answers most page views; this only stops someone hammering the function.
 const RATE_WINDOW_MS = 10 * 60 * 1000 // 10 min
 const RATE_MAX = 30

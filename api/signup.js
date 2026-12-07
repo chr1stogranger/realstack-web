@@ -3,8 +3,8 @@
  *
  * Forwards { name, email, phone, plan } to RealStack Ops, which emails a
  * confirmation link; clicking it creates the loan officer's workspace and
- * starts the 14-day trial (Ops api/_signupCore.js). Same shared key and
- * origin rules as /api/waitlist.
+ * starts the 14-day trial (Ops api/_signupCore.js). Posts to Ops
+ * /api/waitlist (a historical name; it serves signup and the founder count).
  *
  * Env vars required (set in Vercel → Settings → Environment Variables):
  *   WAITLIST_API_KEY: Shared secret matching the value in the Ops Vercel project

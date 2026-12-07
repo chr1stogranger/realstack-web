@@ -315,14 +315,10 @@ const plans = [
 
 export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const [email, setEmail] = useState('')
-  const [firstName, setFirstName] = useState('')
-  const [lastName, setLastName] = useState('')
-  const [phone, setPhone] = useState('')
-  const [company, setCompany] = useState('') // honeypot, stays empty for humans. Never name its input after something a browser autofills: "company" silently dropped real signups (2026-12-07)
-  const [waitlistStatus, setWaitlistStatus] = useState(null) // null | 'loading' | 'success' | 'error'
   // "Start free trial": a dialog that emails a link; clicking it in Ops creates
   // the workspace (api/signup.js → Ops api/_signupCore.js).
+  // `company` is the honeypot, empty for humans. Never name its input after something a
+  // browser autofills: a "company" field silently dropped real signups (2026-12-07).
   const [signup, setSignup] = useState(null) // null | { plan, name, email, phone, company, status, error }
   // Founder offer: open by date, and (once Ops answers) while spots remain.
   const spots = useFounderSpots()
@@ -362,34 +358,6 @@ export default function App() {
       setSignup(s => ({ ...s, status: 'sent' }))
     } catch (err) {
       setSignup(s => ({ ...s, status: null, error: err.message }))
-    }
-  }
-
-  const handleWaitlist = async (e) => {
-    e.preventDefault()
-    if (!email) return
-    setWaitlistStatus('loading')
-    try {
-      // POST to /api/waitlist (server-side proxy), which forwards to Ops with shared key
-      const res = await fetch('/api/waitlist', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, firstName, lastName, phone, rs_hp_trap: company })
-      })
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}))
-        throw new Error(data.error || `Server error ${res.status}`)
-      }
-      setWaitlistStatus('success')
-      setEmail('')
-      setFirstName('')
-      setLastName('')
-      setPhone('')
-      setTimeout(() => setWaitlistStatus(null), 5000)
-    } catch (err) {
-      console.error('Waitlist error:', err)
-      setWaitlistStatus('error')
-      setTimeout(() => setWaitlistStatus(null), 5000)
     }
   }
 
@@ -452,7 +420,7 @@ export default function App() {
           <p className="subtitle">Mortgage calculator. Deal management. Price discovery. Everything a modern mortgage professional needs, in one platform.</p>
           <div className="btn-group" style={{justifyContent:'center'}}>
             <a href={LINKS.blueprint} target="_blank" rel="noopener noreferrer" className="btn btn-shimmer btn-lg">Try Blueprint Free</a>
-            <a href="#waitlist" onClick={(e) => scrollTo('waitlist', e)} className="btn btn-secondary btn-lg" style={{cursor:'pointer'}}>Join the Waitlist <I.ArrowRight /></a>
+            <a href="#pricing" onClick={(e) => openSignup(founderOn ? 'founder' : 'ops_monthly', e)} className="btn btn-secondary btn-lg" style={{cursor:'pointer'}}>Start Free Trial <I.ArrowRight /></a>
           </div>
           <div className="hero-badges">
             <div className="hero-chip"><div className="dot"></div>4 Live.</div>
@@ -519,7 +487,7 @@ export default function App() {
                       {p.cta} <I.ArrowRight />
                     </a>
                   ) : (
-                    <a href={`#${p.anchor || 'waitlist'}`} onClick={(e) => scrollTo(p.anchor || 'waitlist', e)} className="btn btn-ghost" style={{padding:'4px 0',fontSize:'0.82rem',color:p.ctaColor || p.color,cursor:'pointer'}}>
+                    <a href={`#${p.anchor || 'pricing'}`} onClick={(e) => scrollTo(p.anchor || 'pricing', e)} className="btn btn-ghost" style={{padding:'4px 0',fontSize:'0.82rem',color:p.ctaColor || p.color,cursor:'pointer'}}>
                       {p.cta} <I.ArrowRight />
                     </a>
                   )}
@@ -659,33 +627,14 @@ export default function App() {
         </div>
       </section>
 
-      {/* ─── WAITLIST CTA ─── */}
-      <section className="cta-section" id="waitlist">
+      {/* ─── GET STARTED CTA ─── */}
+      <section className="cta-section" id="get-started">
         <div className="container animate">
-          <div className="label" style={{marginBottom:16}}>EARLY ACCESS</div>
-          <h2>The platform is live.<br/>The waitlist is for what's next.</h2>
-          <p>Blueprint is free to use today, and Ops is open for 14-day trials. Join the waitlist for new products and platform updates before anyone else.</p>
-          <form className="waitlist-form" onSubmit={handleWaitlist}>
-            <input type="text" name="rs_hp_trap" data-1p-ignore data-lpignore="true" data-form-type="other" value={company} onChange={e => setCompany(e.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" style={{position:'absolute',left:'-9999px'}} />
-            <label htmlFor="wl-first" className="sr-only">First name</label>
-            <input id="wl-first" type="text" placeholder="First name" autoComplete="given-name" maxLength={100} value={firstName} onChange={e => setFirstName(e.target.value)} disabled={waitlistStatus === 'loading'} />
-            <label htmlFor="wl-last" className="sr-only">Last name</label>
-            <input id="wl-last" type="text" placeholder="Last name" autoComplete="family-name" maxLength={100} value={lastName} onChange={e => setLastName(e.target.value)} disabled={waitlistStatus === 'loading'} />
-            <label htmlFor="wl-email" className="sr-only">Email address</label>
-            <input id="wl-email" type="email" placeholder="you@email.com" autoComplete="email" maxLength={254} value={email} onChange={e => setEmail(e.target.value)} required disabled={waitlistStatus === 'loading'} />
-            <label htmlFor="wl-phone" className="sr-only">Phone number (optional)</label>
-            <input id="wl-phone" type="tel" placeholder="Phone (optional)" autoComplete="tel" maxLength={30} value={phone} onChange={e => setPhone(e.target.value)} disabled={waitlistStatus === 'loading'} />
-            <button type="submit" className="btn btn-accent waitlist-submit" style={{opacity: waitlistStatus === 'loading' ? 0.6 : 1, pointerEvents: waitlistStatus === 'loading' ? 'none' : 'auto'}} disabled={waitlistStatus === 'loading'}>
-              {waitlistStatus === 'loading' ? 'Joining...' : 'Join Waitlist'}
-            </button>
-          </form>
-          {waitlistStatus === 'success' && (
-            <p role="status" aria-live="polite" style={{color:'var(--green)',fontSize:'0.85rem',marginTop:16,fontFamily:'var(--mono)'}}>You're on the list. We'll be in touch.</p>
-          )}
-          {waitlistStatus === 'error' && (
-            <p role="alert" style={{color:'var(--red, #EF4444)',fontSize:'0.85rem',marginTop:16,fontFamily:'var(--mono)'}}>Something went wrong. Try again or email <a href="mailto:support@realstack.app" style={{color:'inherit',textDecoration:'underline'}}>support@realstack.app</a>.</p>
-          )}
-          <div style={{marginTop:40,display:'flex',gap:12,justifyContent:'center',flexWrap:'wrap'}}>
+          <div className="label" style={{marginBottom:16}}>GET STARTED</div>
+          <h2>The platform is live.<br/>Start today.</h2>
+          <p>Blueprint is free to use today, and Ops is open for 14-day trials.</p>
+          <div style={{display:'flex',gap:12,justifyContent:'center',flexWrap:'wrap'}}>
+            <a href="#pricing" onClick={(e) => openSignup(founderOn ? 'founder' : 'ops_monthly', e)} className="btn btn-accent" style={{cursor:'pointer'}}>Start free trial <I.ArrowRight /></a>
             <a href={LINKS.blueprint} target="_blank" rel="noopener noreferrer" className="btn btn-white">Try Blueprint Free</a>
             <a href={LINKS.demo} target="_blank" rel="noopener noreferrer" className="btn btn-secondary">Schedule a Demo</a>
           </div>
