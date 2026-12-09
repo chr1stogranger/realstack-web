@@ -40,7 +40,7 @@
 }
 .hum-gw { white-space: nowrap; }
 
-/* A phone has no room beside "pocket.": Hum sits top right, above the overline. */
+/* A phone has no room left of "The full": Hum sits top left, above the overline. */
 .hum-stage[data-hum-top] .hero { padding-top: 168px; }
 
 /* ── Live only: the page waits for Hum ── */
@@ -54,6 +54,14 @@
 .hum-live .hum-gl[data-hum-on] { color: var(--c); animation: humPop 0.6s cubic-bezier(0.2, 0.9, 0.2, 1.2); }
 @keyframes humPop {
   35% { transform: translateY(-0.09em) scale(1.08); text-shadow: 0 0 28px rgba(45,212,191,0.65); }
+  100% { transform: none; text-shadow: none; }
+}
+
+/* "Keep", "your", "pipeline": dim until their beat. */
+.hum-live .hum-kw { display: inline-block; opacity: 0.26; transition: opacity 0.25s ease; }
+.hum-live .hum-kw[data-hum-on] { opacity: 1; animation: humBeat 0.6s cubic-bezier(0.2, 0.9, 0.2, 1.2); }
+@keyframes humBeat {
+  35% { transform: translateY(-0.1em) scale(1.12); color: var(--accent-light); text-shadow: 0 0 24px rgba(59,107,245,0.45); }
   100% { transform: none; text-shadow: none; }
 }
 

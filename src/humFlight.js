@@ -1,9 +1,12 @@
-/* Hum, the hummingbird in the hero (added 2026-12-08, new flight 2026-12-09).
+/* Hum, the hummingbird in the hero (added 2026-12-08, this flight 2026-12-09).
    Plain DOM + one canvas, no library. startHum() finds its marks inside the
    stage by data attribute (see Hum.jsx) and flies Hum once: from his perch
-   right of "pocket." up over the headline, down its left side and then left
-   to right along the line under it, where each letter of "humming." appears
-   as his tail clears it. One counterclockwise loop, back onto the perch.
+   left of "The full" he lifts off and hovers for two seconds, bobbing,
+   while "in your pocket." takes its color (time to read the headline).
+   Then "Keep", "your", "pipeline" light up one beat at a time, he drops to
+   that line and shoots across it left to right, and each letter of
+   "humming." appears as his tail clears it. Then he climbs the right side
+   and comes back over the top to his perch.
    Each `data-hum-rx` element is switched on (`data-hum-on`) as he passes.
    Afterwards a click on the hero or a pointer over a main button brings him
    over. Everything is one-shot: the frame loop stops when he is perched and
@@ -19,10 +22,16 @@ const lerpA = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t
 
 /* Flight time: seconds = path length / SPEED, kept inside MIN..MAX. The
    pace inside that time is not even: see mkPace. */
-const SPEED = 1000, T_MIN = 1.9, T_MAX = 2.8
-const LIFT_MS = 300, HUM_MS = 300, LAND_MS = 420
-/* Perched, he faces left, toward the words. */
-const HOME_TH = Math.PI
+const SPEED = 1000, T_MIN = 1.9, T_MAX = 3.0
+/* Chris 2026-12-09: he lifts off at once, then hovers for two seconds,
+   bobbing up and down twice, so there is time to read the headline before
+   the fly-by. BEAT_MS is the gap between "Keep", "your", "pipeline" and
+   the first letter of "humming.". */
+const WAIT_MS = 80, LIFT_MS = 260, HOVER_MS = 2000, BOBS = 2, BEAT_MS = 380, LAND_MS = 420
+/* Perched, he faces right, toward the words. */
+const HOME_TH = 0, HOME_FACE = 1
+/* A hovering bird turns round on the spot; it never rolls over to do it. */
+const pivot = (th, want) => (Math.cos(th) * Math.cos(want) < 0 ? Math.PI - th : th)
 
 function seg(p0, p1, p2, p3, n, out) {
   const dd = (a, b) => Math.sqrt(Math.hypot(b.x - a.x, b.y - a.y)) || 0.001
@@ -71,16 +80,19 @@ export function flightSeconds(length) {
 }
 
 /* How far along the path he is at each moment of the flight (0..1 in, a
-   distance out). He sweeps over the top at an easy pace, speeds up down the
-   left side, is at full speed from dA to dB (the pass by "humming.") and
-   slows into the landing. */
+   distance out). He gathers speed in the drop, is at full speed from dA to
+   dB (the shot across the line with "humming." on it), cruises home at an
+   easy pace and slows into the landing. */
 export function mkPace(L, dA, dB) {
   const N = 260, ts = [0]
   const a = Math.max(1, Math.min(dA, L)), b = Math.max(a, Math.min(dB, L))
   const mult = (d) => {
-    if (d < a) return 0.6 + 0.95 * ss(d / a)
+    if (d < a) return 0.7 + 0.85 * ss(d / a)
     if (d <= b) return 1.55
-    return 1.55 - 1.1 * ss((d - b) / Math.max(1, L - b))
+    const r = (d - b) / Math.max(1, L - b)
+    if (r < 0.3) return 1.55 - 0.55 * ss(r / 0.3)
+    if (r < 0.78) return 1
+    return 1 - 0.5 * ss((r - 0.78) / 0.22)
   }
   for (let i = 1; i <= N; i++) ts[i] = ts[i - 1] + 1 / mult(L * (i - 0.5) / N)
   const tot = ts[N]
@@ -106,7 +118,7 @@ export function startHum(stage, live) {
     revealAll()
     return () => {}
   }
-  /* "pocket.": the last word of the gradient text, which he perches beside. */
+  /* "pocket.": the last word of the gradient text, the right end of the headline. */
   const gws = M.grad.querySelectorAll('.hum-gw')
   const lastWord = gws.length ? gws[gws.length - 1] : M.grad
 
@@ -124,60 +136,69 @@ export function startHum(stage, live) {
     W = Math.max(84, Math.min(120, window.innerWidth * 0.09)); s = W / 320
     hum.style.width = W + 'px'; hum.style.height = (W * 270 / 320) + 'px'
     hum.style.transformOrigin = (150 * s) + 'px ' + (122 * s) + 'px'
-    /* Right of "pocket." when there is room; on a phone, top right, above
-       the overline. Facing left, his beak reaches 153 to the left of his
-       middle and his tail 66 to the right (in the bird's own 320 units). */
+    /* Left of "The full" when there is room; on a phone, top left, above
+       the overline. Facing right, his beak reaches 153 to the right of his
+       middle and his tail 66 to the left (in the bird's own 320 units). */
     const SW = stage.clientWidth
-    let pk = rect(lastWord)
-    /* Also when "pocket." has wrapped under "stack": beside it he would sit on the line above. */
-    const top = pk.r + 14 + 219 * s + 8 > SW || pk.cy > rect(M.stack).b
+    let tp = rect(M.top)
+    const top = tp.l - 14 - 219 * s < 8
     if (top) stage.setAttribute('data-hum-top', ''); else stage.removeAttribute('data-hum-top')
     let hx, hy
-    if (top) { const lb = rect(M.label); hx = SW - 22 - 66 * s; hy = lb.t - 18 - 87 * s }
-    else { pk = rect(lastWord); hx = pk.r + 14 + 153 * s; hy = pk.t + pk.h * 0.8 - 87 * s }
+    if (top) { const lb = rect(M.label); hx = 22 + 66 * s; hy = lb.t - 18 - 87 * s }
+    else { tp = rect(M.top); hx = tp.l - 14 - 153 * s; hy = tp.t + tp.h * 0.8 - 87 * s }
     home = { x: hx, y: hy }
-    perch.style.left = (hx - 50 * s) + 'px'; perch.style.top = (hy + 87 * s) + 'px'; perch.style.width = (108 * s) + 'px'
+    perch.style.left = (hx - 58 * s) + 'px'; perch.style.top = (hy + 87 * s) + 'px'; perch.style.width = (108 * s) + 'px'
     perch.style.opacity = '1'
     dpr = Math.min(2, window.devicePixelRatio || 1)
     fx.width = Math.round(SW * dpr); fx.height = Math.round(stage.clientHeight * dpr)
     R = all('[data-hum-rx]').map((el) => {
       const r = rect(el), wake = el.hasAttribute('data-hum-wake')
-      return { el, cx: r.cx, cy: r.cy, hw: wake ? r.w / 2 : Math.max(26, r.w / 2), ry: +(el.getAttribute('data-hum-rx') || 115), wake, on: el.hasAttribute('data-hum-on') }
+      return { el, cx: r.cx, cy: r.cy, hw: wake ? r.w / 2 : Math.max(26, r.w / 2), ry: +(el.getAttribute('data-hum-rx') || 115), wake, cue: el.getAttribute('data-hum-cue'), on: el.hasAttribute('data-hum-on') }
     })
   }
 
-  /* One counterclockwise loop. yt is the height of the pass by "humming.":
-     his body just above the letters, so they show under him as they land. */
-  let passA = 0, passB = 0, wakeFrom = 0
+  /* Lift, drop down the left side, shoot across at yt (his body just above
+     the letters of the line under the headline, so they show under him as
+     they land), climb the right side and come home over the top. */
+  let passA = 0, passB = 0, wakeFrom = 0, wordD = 0, liftY = 24, bobA = 11
   function buildPath() {
     const SW = stage.clientWidth, H = home
     const tp = rect(M.top), st = rect(M.stack), lb = rect(M.label), w = rect(M.word), pk = rect(lastWord)
     const Lx = Math.min(tp.l, st.l), Rx = Math.max(tp.r, pk.r), Tt = tp.t, yt = w.t - 6, midY = (Tt + yt) / 2
-    let P
-    if (stage.hasAttribute('data-hum-top')) {
+    let P, A, B
+    /* On a phone he hovers just under the page header: a lower lift, a smaller bob. */
+    const top = stage.hasAttribute('data-hum-top')
+    liftY = top ? 18 : 24; bobA = top ? 7 : 11
+    if (top) {
+      A = { x: 48, y: yt - 10 }; B = { x: w.r + 34, y: yt }
       P = [
-        { x: H.x - 8, y: H.y - 24 }, { x: SW * 0.5, y: H.y - 12 }, { x: 50, y: lb.t + 2 },
-        { x: 30, y: midY }, { x: 46, y: yt - 10 }, { x: w.l - 8, y: yt }, { x: w.r + 34, y: yt },
-        { x: SW - 26, y: midY + 30 }, { x: SW - 24, y: H.y + 120 }, { x: H.x + 6, y: H.y - 18 },
+        { x: H.x + 6, y: H.y - liftY }, { x: 30, y: Tt + 10 }, { x: 30, y: midY + 20 }, A,
+        { x: w.l - 8, y: yt }, B, { x: SW - 26, y: midY + 24 }, { x: SW - 28, y: lb.t + 6 },
+        { x: SW * 0.6, y: H.y - 16 }, { x: H.x + 70, y: H.y - 26 }, { x: H.x + 14, y: H.y - 20 },
       ]
     } else {
-      const yTop = Math.max(lb.t - 26, 96), mx = (Lx + Rx) / 2
+      const yTop = Math.max(lb.t - 26, 96), mx = (Lx + Rx) / 2, dropX = Math.min(H.x, Lx - 34)
+      A = { x: Math.min(dropX + 100, w.l - 70), y: yt }; B = { x: Rx + 30, y: yt - 4 }
       P = [
-        { x: H.x - 8, y: H.y - 24 }, { x: H.x - 70, y: Tt - 4 }, { x: mx + (Rx - mx) * 0.4, y: yTop + 8 }, { x: mx - (mx - Lx) * 0.4, y: yTop },
-        { x: Lx - 24, y: Tt + 4 }, { x: Lx - 92, y: midY }, { x: Lx - 36, y: yt - 16 },
-        { x: Math.min(w.l - 60, Math.max(Lx + 40, w.l - 260)), y: yt }, { x: w.l - 10, y: yt }, { x: w.r + 50, y: yt },
-        { x: H.x + 96, y: (yt + H.y) / 2 + 8 }, { x: H.x + 84, y: H.y - 44 }, { x: H.x + 8, y: H.y - 18 },
+        { x: H.x + 6, y: H.y - liftY }, { x: dropX, y: midY }, { x: dropX + 30, y: yt - 20 }, A,
+        { x: w.l - 10, y: yt }, { x: w.r + 50, y: yt }, B,
+        { x: Rx + 104, y: midY + 6 }, { x: Rx + 60, y: Tt - 6 }, { x: mx + (Rx - mx) * 0.4, y: yTop }, { x: mx - (mx - Lx) * 0.35, y: yTop + 6 },
       ]
+      /* Room to his left: swing round behind the perch and land facing the words.
+         No room: come straight in and turn round on the spot. */
+      if (H.x - 124 >= 30) P.push({ x: H.x + 40, y: H.y - 74 }, { x: H.x - 66, y: H.y - 62 }, { x: H.x - 106, y: H.y - 8 }, { x: H.x - 62, y: H.y + 16 }, { x: H.x - 8, y: H.y - 10 })
+      else P.push({ x: H.x + 96, y: H.y - 66 }, { x: H.x + 14, y: H.y - 20 })
     }
-    const p = mkPath(P.map((c) => ({ x: Math.max(30, Math.min(SW - 30, c.x)), y: c.y })))
-    const dw = p.near(w.l - 8, yt)
-    passA = Math.max(0, dw - 120); passB = p.near(w.r + 34, yt); wakeFrom = Math.max(0, dw - 80)
+    const cl = (c) => ({ x: Math.max(30, Math.min(SW - 30, c.x)), y: c.y })
+    const p = mkPath(P.map(cl))
+    passA = p.near(cl(A).x, A.y); passB = Math.max(passA, p.near(cl(B).x, B.y))
+    wordD = p.near(w.l - 8, yt); wakeFrom = Math.max(0, wordD - 80)
     return p
   }
 
   let pos = { x: 0, y: 0 }, vel = { x: 0, y: 0 }, theta = HOME_TH, pose = '', mode = 'idle', t0 = 0, T = 3, path = null, pace = null
-  let from = null, target = null, holdUntil = 0, face = -1, lastT = 0, emitAcc = 0, lastPos = null, lastD = 0
-  let trail = [], parts = []
+  let from = null, target = null, holdUntil = 0, face = HOME_FACE, lastT = 0, emitAcc = 0, lastPos = null, lastD = 0
+  let trail = [], parts = [], cues = [], c0 = 0
 
   function setPose(p) {
     if (p === pose) return
@@ -222,11 +243,32 @@ export function startHum(stage, live) {
     for (let i = 0; i < R.length; i++) {
       const o = R[i]
       if (o.on) continue
+      if (o.cue === 'lift') continue
       if (o.wake) { if (d >= wakeFrom && tx > o.cx - o.hw && Math.abs(ty - o.cy) < o.ry) activate(o) }
       else if (Math.abs(nx - o.cx) < o.hw && Math.abs(ny - o.cy) < o.ry) activate(o)
     }
   }
   const allOn = (quiet) => R.forEach((o) => activate(o, quiet))
+
+  /* Things that switch on by the clock, not by where he is (ms after
+     lift-off): the letters of "in your pocket." sweep in while he hovers,
+     and "Keep", "your", "pipeline" land one beat apart, the last of them a
+     beat before he reaches "humming.". */
+  function buildCues() {
+    let lo = 0, hi = 1
+    for (let i = 0; i < 22; i++) { const m = (lo + hi) / 2; if (pace(m) < wordD) lo = m; else hi = m }
+    const atWord = LIFT_MS + HOVER_MS + hi * T * 1000
+    const lifts = R.filter((o) => o.cue === 'lift'), beats = R.filter((o) => o.cue === 'beat')
+    cues = lifts.map((o, i) => ({ at: 160 + i * 45, el: o.el }))
+      .concat(beats.map((o, i) => ({ at: Math.max(LIFT_MS + 700, atWord - (beats.length - i) * BEAT_MS), el: o.el })))
+      .sort((a, b) => a.at - b.at)
+  }
+  function runCues(now) {
+    while (cues.length && c0 && now - c0 >= cues[0].at) {
+      const el = cues.shift().el, o = R.find((r) => r.el === el)
+      if (o) activate(o)
+    }
+  }
 
   function star(x, y, r, rot) {
     ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.beginPath(); ctx.moveTo(0, -r)
@@ -273,22 +315,25 @@ export function startHum(stage, live) {
     if (dead) return
     const dt = Math.min(0.05, (now - lastT) / 1000 || 0.016); lastT = now
     let bob = 0
-    if (mode === 'wait') { if (now - t0 > 200) { mode = 'lift'; t0 = now; setPose('hover') } }
+    runCues(now)
+    if (mode === 'wait') { if (now - t0 > WAIT_MS) { mode = 'lift'; t0 = now; c0 = now; setPose('hover') } }
     else if (mode === 'lift') {
       const u = Math.min(1, (now - t0) / LIFT_MS), e = eo(u)
-      pos.x = home.x - 8 * e; pos.y = home.y - 24 * e; bob = Math.sin(now / 85) * 2
+      pos.x = home.x + 6 * e; pos.y = home.y - liftY * e; bob = Math.sin(now / 85) * 1.5
       if (u >= 1) { mode = 'hum'; t0 = now }
     }
     else if (mode === 'hum') {
-      bob = Math.sin(now / 85) * 3
-      if (now - t0 > HUM_MS) {
+      /* Up first, BOBS full bobs, and level again as he leaves. */
+      const u = Math.min(1, (now - t0) / HOVER_MS)
+      bob = -Math.sin(u * BOBS * Math.PI * 2) * bobA + Math.sin(now / 85) * 1.5
+      if (u >= 1) {
         const a = path.at(0), b = path.at(14)
         mode = 'fly'; t0 = now; setPose('dart'); theta = Math.atan2(b.y - a.y, b.x - a.x)
       }
     }
     else if (mode === 'fly') {
       const v = (now - t0) / (T * 1000)
-      if (v >= 1) { layout(); mode = 'land'; t0 = now; from = { x: pos.x, y: pos.y }; setPose('hover') }
+      if (v >= 1) { layout(); mode = 'land'; t0 = now; from = { x: pos.x, y: pos.y }; setPose('hover'); theta = pivot(theta, HOME_TH) }
       else {
         const d = pace(v), p = path.at(d), a = path.at(d + 10), b = path.at(d - 10)
         /* On a slow frame he covers a lot of path: lay the ribbon along the
@@ -310,7 +355,7 @@ export function startHum(stage, live) {
       const u = Math.min(1, (now - t0) / LAND_MS), e = eo(u)
       pos.x = from.x + (home.x - from.x) * e; pos.y = from.y + (home.y - from.y) * e
       theta = lerpA(theta, HOME_TH, Math.min(1, dt * 14)); bob = Math.sin(now / 85) * 2 * (1 - u)
-      if (u >= 1) { pos.x = home.x; pos.y = home.y; theta = HOME_TH; face = -1; setPose('perch'); mode = 'idle'; allOn(false) }
+      if (u >= 1) { pos.x = home.x; pos.y = home.y; theta = HOME_TH; face = HOME_FACE; setPose('perch'); mode = 'idle'; allOn(false) }
     }
     else if (mode === 'free') {
       const tg = target || home, dx = tg.x - pos.x, dy = tg.y - pos.y, dist = Math.hypot(dx, dy)
@@ -322,9 +367,9 @@ export function startHum(stage, live) {
       } else {
         setPose('hover')
         const want = !target ? HOME_TH : (target.th != null ? target.th : (face < 0 ? Math.PI : 0))
-        theta = lerpA(theta, want, Math.min(1, dt * 12)); bob = Math.sin(now / 85) * 2.5
+        theta = lerpA(pivot(theta, want), want, Math.min(1, dt * 12)); bob = Math.sin(now / 85) * 2.5
         if (target && target.hold && dist < 6) { if (!holdUntil) holdUntil = now + target.hold; else if (now > holdUntil) { target = null; holdUntil = 0 } }
-        if (!target && dist < 1.5 && sp < 12) { pos.x = home.x; pos.y = home.y; vel.x = vel.y = 0; theta = HOME_TH; face = -1; bob = 0; setPose('perch'); mode = 'idle' }
+        if (!target && dist < 1.5 && sp < 12) { pos.x = home.x; pos.y = home.y; vel.x = vel.y = 0; theta = HOME_TH; face = HOME_FACE; bob = 0; setPose('perch'); mode = 'idle' }
       }
     }
     place(pos.x, pos.y + bob, theta)
@@ -335,7 +380,7 @@ export function startHum(stage, live) {
 
   function sit() {
     layout()
-    pos = { x: home.x, y: home.y }; vel = { x: 0, y: 0 }; theta = HOME_TH; face = -1
+    pos = { x: home.x, y: home.y }; vel = { x: 0, y: 0 }; theta = HOME_TH; face = HOME_FACE
     setPose('perch'); place(pos.x, pos.y, HOME_TH)
   }
 
@@ -370,11 +415,11 @@ export function startHum(stage, live) {
       layout()
       all('[data-hum-all]').forEach((el) => el.removeAttribute('data-hum-on'))
       R.forEach((o) => { o.on = false; o.el.removeAttribute('data-hum-on'); o.el.removeAttribute('data-hum-done') })
-      path = buildPath(); T = flightSeconds(path.L); pace = mkPace(path.L, passA, passB); lastD = 0
+      path = buildPath(); T = flightSeconds(path.L); pace = mkPace(path.L, passA, passB); lastD = 0; buildCues(); c0 = 0
       pos = { x: home.x, y: home.y }; theta = HOME_TH; setPose('perch'); place(pos.x, pos.y, HOME_TH)
       mode = 'wait'; t0 = performance.now()
       /* A hidden tab gets no frames: show the page anyway. */
-      later(() => allOn(true), (T + 2.5) * 1000)
+      later(() => allOn(true), (T + 2.5) * 1000 + LIFT_MS + HOVER_MS)
       ctas.forEach((b) => { b.addEventListener('pointerenter', onEnter); b.addEventListener('pointerleave', onLeave) })
       stage.addEventListener('click', onClick)
       kick()

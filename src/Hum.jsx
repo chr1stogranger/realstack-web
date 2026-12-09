@@ -9,6 +9,8 @@ import { startHum } from './humFlight.js'
      data-hum="label|top|stack|grad|word"   places the path is built from
      data-hum-rx="<px>"    switched on when Hum passes within that many px
      data-hum-wake         switched on by his tail, not his beak (appears behind him)
+     data-hum-cue="lift|beat"  switched on by the clock: "lift" ones sweep in as
+                           he lifts off, "beat" ones one beat apart before the fly-by
      data-hum-all          switched on once every data-hum-rx inside it is on
      data-hum-rb           starts hidden, springs in when switched on
      data-hum-burst        throws sparkles when switched on
@@ -46,7 +48,7 @@ export function HumLetters({ text }) {
           <span key={wi}>
             <span className="hum-gw">
               {w.split('').map((ch, ci) => (
-                <span key={ci} className="hum-gl" data-hum-rx="340" style={{ '--c': gradAt(total > 1 ? (starts[wi] + ci) / (total - 1) : 0) }}>{ch}</span>
+                <span key={ci} className="hum-gl" data-hum-rx="340" data-hum-cue="lift" style={{ '--c': gradAt(total > 1 ? (starts[wi] + ci) / (total - 1) : 0) }}>{ch}</span>
               ))}
             </span>
             {wi < words.length - 1 ? ' ' : ''}
@@ -55,6 +57,15 @@ export function HumLetters({ text }) {
       </span>
     </>
   )
+}
+
+/* "Keep your pipeline": whole words, so they are ordinary page text. Each
+   lights up on its own beat just before Hum flies by. */
+export function HumBeats({ text }) {
+  const words = text.split(' ')
+  return words.map((w, i) => (
+    <span key={i}><span className="hum-kw" data-hum-rx="60" data-hum-cue="beat">{w}</span>{' '}</span>
+  ))
 }
 
 export function HumWord({ text = 'humming.' }) {
@@ -70,7 +81,7 @@ export function HumWord({ text = 'humming.' }) {
 }
 
 /* All three poses share one 320 x 270 box and face right (the flight mirrors
-   him when he heads left, and he perches facing left). Literal character
+   him when he heads left; he perches facing right, toward the words). Literal character
    colors (the Grange blues, violet and aqua at the throat), like the agent
    robots in Ops. */
 const BIRD = `

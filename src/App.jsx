@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Flow from './Flow.jsx'
 import FeatureMap from './FeatureMap.jsx'
-import { HumStage, HumLetters, HumWord } from './Hum.jsx'
+import { HumStage, HumLetters, HumBeats, HumWord } from './Hum.jsx'
 
 const LINKS = {
   blueprint: 'https://blueprint.realstack.app',
@@ -416,7 +416,7 @@ export default function App() {
       </header>
       <main id="main">
 
-      {/* ─── HERO ─── Hum (the hummingbird, Hum.jsx) flies one loop around the headline and brings in "humming."; the data-hum marks are what he flies past. */}
+      {/* ─── HERO ─── Hum (the hummingbird, Hum.jsx) lifts off his perch left of "The full", hovers while the headline is read, then shoots across the line under it and brings in "humming."; the data-hum marks are what he flies past. */}
       <HumStage>
       <section className="hero" id="hero">
         <div className="hero-aurora">
@@ -428,7 +428,7 @@ export default function App() {
         <div className="container animate">
           <div className="label" data-hum="label" style={{marginBottom:24}}>MORTGAGE TECHNOLOGY PLATFORM</div>
           <h1><span data-hum="top">The full real estate</span><br/><span data-hum="stack">stack</span> <span className="gradient" data-hum="grad"><HumLetters text="in your pocket." /></span></h1>
-          <p className="hum-tag">Keep your pipeline <HumWord /></p>
+          <p className="hum-tag"><HumBeats text="Keep your pipeline" /><HumWord /></p>
           <p className="subtitle">Mortgage calculator. Deal management. Price discovery. Everything a modern mortgage professional needs, in one platform.</p>
           <div className="btn-group" style={{justifyContent:'center'}}>
             <a href={LINKS.blueprint} target="_blank" rel="noopener noreferrer" className="btn btn-shimmer btn-lg" data-hum-cta="">Try Blueprint Free</a>
