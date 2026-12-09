@@ -3,11 +3,13 @@ import './Hum.css'
 import { startHum } from './humFlight.js'
 
 /* Hum, the hummingbird in the hero (added 2026-12-08).
-   <HumStage> wraps the hero and the stats bar and draws the bird, his perch
-   and the trail canvas over them. The flight itself is in humFlight.js; it
-   finds what to fly past by data attribute:
-     data-hum="label|stack|grad|tag|btns|stats"   places the path is built from
+   <HumStage> wraps the hero and draws the bird, his perch and the trail
+   canvas over it. The flight itself is in humFlight.js; it finds what to
+   fly past by data attribute:
+     data-hum="label|top|stack|grad|word"   places the path is built from
      data-hum-rx="<px>"    switched on when Hum passes within that many px
+     data-hum-wake         switched on by his tail, not his beak (appears behind him)
+     data-hum-all          switched on once every data-hum-rx inside it is on
      data-hum-rb           starts hidden, springs in when switched on
      data-hum-burst        throws sparkles when switched on
      data-hum-cta          Hum flies over when the pointer is on it
@@ -27,19 +29,24 @@ export function gradAt(t) {
   return 'rgb(15,179,158)'
 }
 
+/* The letters on screen are the real text (so the line selects, copies and
+   reads to a crawler once), but one span per letter is read out letter by
+   letter by some screen readers. So the letters are aria-hidden and a
+   `.hum-sr` span says the whole line from CSS (`content: attr(data-text)`),
+   which a screen reader reads and a copy never picks up. */
 export function HumLetters({ text }) {
   const words = text.split(' ')
   const total = text.replace(/ /g, '').length
   const starts = words.map((_, i) => words.slice(0, i).join('').length)
   return (
     <>
-      <span className="hum-sr">{text}</span>
+      <span className="hum-sr" data-text={text}></span>
       <span aria-hidden="true">
         {words.map((w, wi) => (
           <span key={wi}>
             <span className="hum-gw">
               {w.split('').map((ch, ci) => (
-                <span key={ci} className="hum-gl" data-hum-rx="135" style={{ '--c': gradAt(total > 1 ? (starts[wi] + ci) / (total - 1) : 0) }}>{ch}</span>
+                <span key={ci} className="hum-gl" data-hum-rx="340" style={{ '--c': gradAt(total > 1 ? (starts[wi] + ci) / (total - 1) : 0) }}>{ch}</span>
               ))}
             </span>
             {wi < words.length - 1 ? ' ' : ''}
@@ -52,17 +59,18 @@ export function HumLetters({ text }) {
 
 export function HumWord({ text = 'humming.' }) {
   return (
-    <span className="hum-word" data-hum-rx="64" data-hum-burst="">
-      <span className="hum-sr">{text}</span>
+    <span className="hum-word" data-hum="word" data-hum-all="" data-hum-burst="">
+      <span className="hum-sr" data-text={text}></span>
       <span aria-hidden="true">
-        {text.split('').map((ch, i) => <span key={i} className="hum-hl" style={{ animationDelay: (i * 40) + 'ms' }}>{ch}</span>)}
+        {text.split('').map((ch, i) => <span key={i} className="hum-hl" data-hum-rx="110" data-hum-wake="">{ch}</span>)}
       </span>
       <span className="hum-u" aria-hidden="true"></span>
     </span>
   )
 }
 
-/* All three poses share one 320 x 270 box and face right. Literal character
+/* All three poses share one 320 x 270 box and face right (the flight mirrors
+   him when he heads left, and he perches facing left). Literal character
    colors (the Grange blues, violet and aqua at the throat), like the agent
    robots in Ops. */
 const BIRD = `

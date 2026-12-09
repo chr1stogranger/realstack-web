@@ -22,8 +22,10 @@
 @keyframes humGhost { from { opacity: 0.34; } to { opacity: 0.1; } }
 @keyframes humIrid { 0%, 100% { fill: #7C5CF0; } 33% { fill: #2DD4BF; } 66% { fill: #E05CC8; } }
 
-/* Read by screen readers in place of the letter-by-letter spans. */
-.hum-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+/* Read by screen readers in place of the letter-by-letter spans. The words
+   come from CSS, not the page text, so copying the line pastes them once. */
+.hum-sr::before { content: attr(data-text); }
+.hum-sr { -webkit-user-select: none; user-select: none; position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 /* The line under the headline. */
 .hum-stage .hero h1 { margin-bottom: 14px; }
@@ -38,7 +40,7 @@
 }
 .hum-gw { white-space: nowrap; }
 
-/* A phone has no room beside "stack": Hum sits above the overline. */
+/* A phone has no room beside "pocket.": Hum sits top right, above the overline. */
 .hum-stage[data-hum-top] .hero { padding-top: 168px; }
 
 /* ── Live only: the page waits for Hum ── */
@@ -56,7 +58,7 @@
 }
 
 .hum-live .hum-hl { opacity: 0; transform: translateY(0.4em) scale(0.9); }
-.hum-live .hum-word[data-hum-on] .hum-hl { opacity: 1; transform: none; animation-name: humIn; animation-duration: 0.65s; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); animation-fill-mode: both; }
+.hum-live .hum-hl[data-hum-on] { opacity: 1; transform: none; animation-name: humIn; animation-duration: 0.65s; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); animation-fill-mode: both; }
 @keyframes humIn {
   0% { opacity: 0; transform: translateY(0.4em) scale(0.9); color: #2DD4BF; }
   60% { opacity: 1; transform: translateY(-0.1em) scale(1.08); color: #7C5CF0; }

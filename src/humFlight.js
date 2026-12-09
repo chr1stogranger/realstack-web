@@ -1,23 +1,28 @@
-/* Hum, the hummingbird in the hero (added 2026-12-08).
+/* Hum, the hummingbird in the hero (added 2026-12-08, new flight 2026-12-09).
    Plain DOM + one canvas, no library. startHum() finds its marks inside the
-   stage by data attribute (see Hum.jsx), flies Hum once along a path through
-   the hero, and switches each `data-hum-rx` element on (`data-hum-on`) as he
-   passes it. Afterwards he sits on his perch; a click on the hero or a
-   pointer over a main button brings him over. Everything is one-shot: the
-   frame loop stops when he is perched and nothing is fading.
+   stage by data attribute (see Hum.jsx) and flies Hum once: from his perch
+   right of "pocket." up over the headline, down its left side and then left
+   to right along the line under it, where each letter of "humming." appears
+   as his tail clears it. One counterclockwise loop, back onto the perch.
+   Each `data-hum-rx` element is switched on (`data-hum-on`) as he passes.
+   Afterwards a click on the hero or a pointer over a main button brings him
+   over. Everything is one-shot: the frame loop stops when he is perched and
+   nothing is fading.
 
    Never leave content hidden: every exit path (missing mark, hidden tab,
    reduced motion, a throw) ends in revealAll(). */
 
 const COL = [[59, 107, 245], [45, 212, 191], [124, 92, 240], [157, 184, 255]]
 const eo = (u) => 1 - Math.pow(1 - u, 3)
+const ss = (u) => u * u * (3 - 2 * u)
 const lerpA = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t
 
-/* Flight time: seconds = path length / SPEED, kept inside MIN..MAX.
-   Chris 2026-12-08: halfway between the first prototype (1150, 3.4-5.4s)
-   and the fast one (1950, 2.3-3.3s). */
-const SPEED = 1450, T_MIN = 2.85, T_MAX = 4.35
+/* Flight time: seconds = path length / SPEED, kept inside MIN..MAX. The
+   pace inside that time is not even: see mkPace. */
+const SPEED = 1000, T_MIN = 1.9, T_MAX = 2.8
 const LIFT_MS = 300, HUM_MS = 300, LAND_MS = 420
+/* Perched, he faces left, toward the words. */
+const HOME_TH = Math.PI
 
 function seg(p0, p1, p2, p3, n, out) {
   const dd = (a, b) => Math.sqrt(Math.hypot(b.x - a.x, b.y - a.y)) || 0.001
@@ -52,6 +57,12 @@ export function mkPath(P) {
       const f = (d - D[lo]) / ((D[hi] - D[lo]) || 1)
       return { x: S[lo].x + (S[hi].x - S[lo].x) * f, y: S[lo].y + (S[hi].y - S[lo].y) * f }
     },
+    /* Distance along the path of its closest point to (x, y). */
+    near(x, y) {
+      let best = 0, bd = Infinity
+      for (let j = 0; j < S.length; j++) { const q = Math.hypot(S[j].x - x, S[j].y - y); if (q < bd) { bd = q; best = D[j] } }
+      return best
+    },
   }
 }
 
@@ -59,33 +70,49 @@ export function flightSeconds(length) {
   return Math.max(T_MIN, Math.min(T_MAX, length / SPEED))
 }
 
+/* How far along the path he is at each moment of the flight (0..1 in, a
+   distance out). He sweeps over the top at an easy pace, speeds up down the
+   left side, is at full speed from dA to dB (the pass by "humming.") and
+   slows into the landing. */
+export function mkPace(L, dA, dB) {
+  const N = 260, ts = [0]
+  const a = Math.max(1, Math.min(dA, L)), b = Math.max(a, Math.min(dB, L))
+  const mult = (d) => {
+    if (d < a) return 0.6 + 0.95 * ss(d / a)
+    if (d <= b) return 1.55
+    return 1.55 - 1.1 * ss((d - b) / Math.max(1, L - b))
+  }
+  for (let i = 1; i <= N; i++) ts[i] = ts[i - 1] + 1 / mult(L * (i - 0.5) / N)
+  const tot = ts[N]
+  return (v) => {
+    const t = Math.max(0, Math.min(1, v)) * tot
+    let lo = 0, hi = N
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (ts[m] <= t) lo = m; else hi = m }
+    return L * (lo + (t - ts[lo]) / ((ts[hi] - ts[lo]) || 1)) / N
+  }
+}
+
 export function startHum(stage, live) {
   if (!stage) return () => {}
   const q = (s) => stage.querySelector(s)
   const all = (s) => Array.from(stage.querySelectorAll(s))
-  const revealAll = () => all('[data-hum-rx]').forEach((el) => el.setAttribute('data-hum-on', ''))
+  const revealAll = () => all('[data-hum-rx],[data-hum-all]').forEach((el) => el.setAttribute('data-hum-on', ''))
 
   const hum = q('.hum-bird'), fx = q('.hum-fx'), perch = q('.hum-perch')
-  const M = { stack: q('[data-hum="stack"]'), grad: q('[data-hum="grad"]'), tag: q('[data-hum="tag"]'), btns: q('[data-hum="btns"]'), stats: q('[data-hum="stats"]'), label: q('[data-hum="label"]') }
+  const M = { label: q('[data-hum="label"]'), top: q('[data-hum="top"]'), stack: q('[data-hum="stack"]'), grad: q('[data-hum="grad"]'), word: q('[data-hum="word"]') }
   const poses = { perch: q('.hum-p-perch'), hover: q('.hum-p-hover'), dart: q('.hum-p-dart') }
   const ctx = fx && fx.getContext && fx.getContext('2d')
   if (!hum || !perch || !ctx || Object.values(M).some((m) => !m) || Object.values(poses).some((p) => !p)) {
     revealAll()
     return () => {}
   }
+  /* "pocket.": the last word of the gradient text, which he perches beside. */
+  const gws = M.grad.querySelectorAll('.hum-gw')
+  const lastWord = gws.length ? gws[gws.length - 1] : M.grad
 
   let dead = false, raf = 0, started = false
   const timers = []
   const later = (fn, ms) => { const id = setTimeout(() => { if (!dead) fn() }, ms); timers.push(id); return id }
-
-  /* The stats count up from 0 to the text React rendered; keep that text so
-     the last frame, and cleanup, put back exactly what was there. */
-  const statText = new Map()
-  all('.stat-value').forEach((b) => statText.set(b, b.textContent))
-  const statParts = (b) => {
-    const m = /^([\d,]+)(.*)$/.exec(statText.get(b) || '')
-    return m ? { to: parseInt(m[1].replace(/,/g, ''), 10), suf: m[2] } : null
-  }
 
   let W = 110, s = W / 320, dpr = 1, home = { x: 0, y: 0 }, R = []
   const rect = (el) => {
@@ -97,38 +124,59 @@ export function startHum(stage, live) {
     W = Math.max(84, Math.min(120, window.innerWidth * 0.09)); s = W / 320
     hum.style.width = W + 'px'; hum.style.height = (W * 270 / 320) + 'px'
     hum.style.transformOrigin = (150 * s) + 'px ' + (122 * s) + 'px'
-    /* Beside "stack" when there is room; on a phone, above the overline. */
-    let st = rect(M.stack)
-    const top = st.l - 16 - 219 * s < 8
+    /* Right of "pocket." when there is room; on a phone, top right, above
+       the overline. Facing left, his beak reaches 153 to the left of his
+       middle and his tail 66 to the right (in the bird's own 320 units). */
+    const SW = stage.clientWidth
+    let pk = rect(lastWord)
+    /* Also when "pocket." has wrapped under "stack": beside it he would sit on the line above. */
+    const top = pk.r + 14 + 219 * s + 8 > SW || pk.cy > rect(M.stack).b
     if (top) stage.setAttribute('data-hum-top', ''); else stage.removeAttribute('data-hum-top')
     let hx, hy
-    if (top) { const lb = rect(M.label); hx = stage.clientWidth / 2 - 43 * s; hy = lb.t - 18 - 87 * s }
-    else { st = rect(M.stack); hx = st.l - 16 - 153 * s; hy = st.t + st.h * 0.8 - 87 * s }
+    if (top) { const lb = rect(M.label); hx = SW - 22 - 66 * s; hy = lb.t - 18 - 87 * s }
+    else { pk = rect(lastWord); hx = pk.r + 14 + 153 * s; hy = pk.t + pk.h * 0.8 - 87 * s }
     home = { x: hx, y: hy }
-    perch.style.left = (hx - 58 * s) + 'px'; perch.style.top = (hy + 87 * s) + 'px'; perch.style.width = (108 * s) + 'px'
+    perch.style.left = (hx - 50 * s) + 'px'; perch.style.top = (hy + 87 * s) + 'px'; perch.style.width = (108 * s) + 'px'
     perch.style.opacity = '1'
     dpr = Math.min(2, window.devicePixelRatio || 1)
-    fx.width = Math.round(stage.clientWidth * dpr); fx.height = Math.round(stage.clientHeight * dpr)
+    fx.width = Math.round(SW * dpr); fx.height = Math.round(stage.clientHeight * dpr)
     R = all('[data-hum-rx]').map((el) => {
-      const r = rect(el)
-      return { el, cx: r.cx, cy: r.cy, hw: Math.max(26, r.w / 2), ry: +(el.getAttribute('data-hum-rx') || 115), on: el.hasAttribute('data-hum-on') }
+      const r = rect(el), wake = el.hasAttribute('data-hum-wake')
+      return { el, cx: r.cx, cy: r.cy, hw: wake ? r.w / 2 : Math.max(26, r.w / 2), ry: +(el.getAttribute('data-hum-rx') || 115), wake, on: el.hasAttribute('data-hum-on') }
     })
   }
 
+  /* One counterclockwise loop. yt is the height of the pass by "humming.":
+     his body just above the letters, so they show under him as they land. */
+  let passA = 0, passB = 0, wakeFrom = 0
   function buildPath() {
-    const g = rect(M.grad), tg = rect(M.tag), bt = rect(M.btns), sr = rect(M.stats), H = home
-    const yh = g.t + g.h * 0.1, yt = tg.t - 6, yb = bt.t - 14, ys = sr.t - 12
-    return mkPath([
-      { x: H.x + 8, y: H.y - 24 }, { x: g.l - 20, y: yh }, { x: g.r + 40, y: yh }, { x: g.r + 120, y: (yh + yt) / 2 },
-      { x: tg.r + 34, y: yt }, { x: tg.l - 40, y: yt }, { x: tg.l - 120, y: (yt + yb) / 2 },
-      { x: bt.l - 30, y: yb }, { x: bt.r + 40, y: yb }, { x: bt.r + 140, y: (yb + ys) / 2 },
-      { x: sr.r - 10, y: ys }, { x: sr.l + 10, y: ys }, { x: sr.l - 90, y: ys - 80 },
-      { x: H.x - 110, y: (ys + H.y) / 2 }, { x: H.x - 70, y: H.y - 70 }, { x: H.x - 6, y: H.y - 16 },
-    ])
+    const SW = stage.clientWidth, H = home
+    const tp = rect(M.top), st = rect(M.stack), lb = rect(M.label), w = rect(M.word), pk = rect(lastWord)
+    const Lx = Math.min(tp.l, st.l), Rx = Math.max(tp.r, pk.r), Tt = tp.t, yt = w.t - 6, midY = (Tt + yt) / 2
+    let P
+    if (stage.hasAttribute('data-hum-top')) {
+      P = [
+        { x: H.x - 8, y: H.y - 24 }, { x: SW * 0.5, y: H.y - 12 }, { x: 50, y: lb.t + 2 },
+        { x: 30, y: midY }, { x: 46, y: yt - 10 }, { x: w.l - 8, y: yt }, { x: w.r + 34, y: yt },
+        { x: SW - 26, y: midY + 30 }, { x: SW - 24, y: H.y + 120 }, { x: H.x + 6, y: H.y - 18 },
+      ]
+    } else {
+      const yTop = Math.max(lb.t - 26, 96), mx = (Lx + Rx) / 2
+      P = [
+        { x: H.x - 8, y: H.y - 24 }, { x: H.x - 70, y: Tt - 4 }, { x: mx + (Rx - mx) * 0.4, y: yTop + 8 }, { x: mx - (mx - Lx) * 0.4, y: yTop },
+        { x: Lx - 24, y: Tt + 4 }, { x: Lx - 92, y: midY }, { x: Lx - 36, y: yt - 16 },
+        { x: Math.min(w.l - 60, Math.max(Lx + 40, w.l - 260)), y: yt }, { x: w.l - 10, y: yt }, { x: w.r + 50, y: yt },
+        { x: H.x + 96, y: (yt + H.y) / 2 + 8 }, { x: H.x + 84, y: H.y - 44 }, { x: H.x + 8, y: H.y - 18 },
+      ]
+    }
+    const p = mkPath(P.map((c) => ({ x: Math.max(30, Math.min(SW - 30, c.x)), y: c.y })))
+    const dw = p.near(w.l - 8, yt)
+    passA = Math.max(0, dw - 120); passB = p.near(w.r + 34, yt); wakeFrom = Math.max(0, dw - 80)
+    return p
   }
 
-  let pos = { x: 0, y: 0 }, vel = { x: 0, y: 0 }, theta = 0, pose = '', mode = 'idle', t0 = 0, T = 4, path = null
-  let from = null, target = null, holdUntil = 0, face = 1, lastT = 0, emitAcc = 0, lastPos = null, lastD = 0
+  let pos = { x: 0, y: 0 }, vel = { x: 0, y: 0 }, theta = HOME_TH, pose = '', mode = 'idle', t0 = 0, T = 3, path = null, pace = null
+  let from = null, target = null, holdUntil = 0, face = -1, lastT = 0, emitAcc = 0, lastPos = null, lastD = 0
   let trail = [], parts = []
 
   function setPose(p) {
@@ -151,31 +199,32 @@ export function startHum(stage, live) {
       parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, life: 0, max: 0.7 + Math.random() * 0.6, size: 3 + Math.random() * 6, c: COL[(Math.random() * COL.length) | 0], rot: Math.random() * 3 })
     }
   }
-  function count(b) {
-    const p = statParts(b)
-    if (!p) return
-    const st = performance.now()
-    const step = (now) => {
-      if (dead) return
-      const u = Math.min(1, (now - st) / 1000)
-      b.textContent = u < 1 ? Math.round(p.to * eo(u)).toLocaleString('en-US') + p.suf : statText.get(b)
-      if (u < 1) requestAnimationFrame(step)
-    }
-    requestAnimationFrame(step)
-  }
   function activate(o, quiet) {
     if (o.on) return
     o.on = true
     o.el.setAttribute('data-hum-on', '')
     /* Once it has sprung in, hand the element back to its own hover styles. */
     later(() => o.el.setAttribute('data-hum-done', ''), 900)
-    const b = o.el.querySelector('.stat-value')
-    if (quiet) { if (b) b.textContent = statText.get(b); return }
-    if (o.el.hasAttribute('data-hum-burst')) burst(o.cx, o.cy, b ? 10 : 14)
-    if (b) count(b)
+    if (!quiet && o.el.hasAttribute('data-hum-burst')) burst(o.cx, o.cy, 14)
+    /* A `data-hum-all` parent is on once every piece inside it is on
+       (the word "humming.": its underline and sparkles wait for the last letter). */
+    const g = o.el.parentElement && o.el.parentElement.closest('[data-hum-all]')
+    if (g && !g.hasAttribute('data-hum-on') && !g.querySelector('[data-hum-rx]:not([data-hum-on])')) {
+      g.setAttribute('data-hum-on', '')
+      if (!quiet && g.hasAttribute('data-hum-burst')) { const r = rect(g); burst(r.cx, r.cy, 16) }
+    }
   }
-  function probe(px, py) {
-    for (let i = 0; i < R.length; i++) { const o = R[i]; if (!o.on && Math.abs(px - o.cx) < o.hw && Math.abs(py - o.cy) < o.ry) activate(o) }
+  /* Most things switch on as his beak reaches them. A `data-hum-wake` one
+     (a letter of "humming.") waits for the left-to-right pass and switches
+     on once his tail is past its left edge, so it appears behind him; that
+     test has no upper limit, so a turn right after the word cannot skip one. */
+  function probe(nx, ny, tx, ty, d) {
+    for (let i = 0; i < R.length; i++) {
+      const o = R[i]
+      if (o.on) continue
+      if (o.wake) { if (d >= wakeFrom && tx > o.cx - o.hw && Math.abs(ty - o.cy) < o.ry) activate(o) }
+      else if (Math.abs(nx - o.cx) < o.hw && Math.abs(ny - o.cy) < o.ry) activate(o)
+    }
   }
   const allOn = (quiet) => R.forEach((o) => activate(o, quiet))
 
@@ -227,28 +276,41 @@ export function startHum(stage, live) {
     if (mode === 'wait') { if (now - t0 > 200) { mode = 'lift'; t0 = now; setPose('hover') } }
     else if (mode === 'lift') {
       const u = Math.min(1, (now - t0) / LIFT_MS), e = eo(u)
-      pos.x = home.x + 8 * e; pos.y = home.y - 24 * e; bob = Math.sin(now / 85) * 2
+      pos.x = home.x - 8 * e; pos.y = home.y - 24 * e; bob = Math.sin(now / 85) * 2
       if (u >= 1) { mode = 'hum'; t0 = now }
     }
-    else if (mode === 'hum') { bob = Math.sin(now / 85) * 3; if (now - t0 > HUM_MS) { mode = 'fly'; t0 = now; setPose('dart'); theta = 0 } }
+    else if (mode === 'hum') {
+      bob = Math.sin(now / 85) * 3
+      if (now - t0 > HUM_MS) {
+        const a = path.at(0), b = path.at(14)
+        mode = 'fly'; t0 = now; setPose('dart'); theta = Math.atan2(b.y - a.y, b.x - a.x)
+      }
+    }
     else if (mode === 'fly') {
       const v = (now - t0) / (T * 1000)
       if (v >= 1) { layout(); mode = 'land'; t0 = now; from = { x: pos.x, y: pos.y }; setPose('hover') }
       else {
-        const d = path.L * (0.7 * v + 0.3 * (3 * v * v - 2 * v * v * v)), p = path.at(d), a = path.at(d + 10), b = path.at(d - 10)
+        const d = pace(v), p = path.at(d), a = path.at(d + 10), b = path.at(d - 10)
+        /* On a slow frame he covers a lot of path: lay the ribbon along the
+           curve he flew, not straight across the corner he cut. */
+        for (let td = lastD + 22; td < d - 12; td += 22) {
+          const m = path.at(td), m1 = path.at(td + 8), m0 = path.at(td - 8), mt = Math.atan2(m1.y - m0.y, m1.x - m0.x)
+          trail.push({ x: m.x - Math.cos(mt) * W * 0.3, y: m.y - Math.sin(mt) * W * 0.3, nx: -Math.sin(mt), ny: Math.cos(mt), t: now - dt * 1000 * (d - td) / Math.max(1, d - lastD) })
+        }
         pos.x = p.x; pos.y = p.y; theta = lerpA(theta, Math.atan2(a.y - b.y, a.x - b.x), Math.min(1, dt * 23))
         leave(now, theta)
         /* Step along the path so a slow frame never skips a letter. */
+        const cs = Math.cos(theta) * W * 0.3, sn = Math.sin(theta) * W * 0.3
         let sd = lastD
-        while (sd < d) { sd = Math.min(d, sd + 14); const sq = path.at(sd); probe(sq.x + Math.cos(theta) * W * 0.3, sq.y + Math.sin(theta) * W * 0.3) }
+        while (sd < d) { sd = Math.min(d, sd + 6); const sq = path.at(sd); probe(sq.x + cs, sq.y + sn, sq.x - cs, sq.y - sn, sd) }
         lastD = d
       }
     }
     else if (mode === 'land') {
       const u = Math.min(1, (now - t0) / LAND_MS), e = eo(u)
       pos.x = from.x + (home.x - from.x) * e; pos.y = from.y + (home.y - from.y) * e
-      theta = lerpA(theta, 0, Math.min(1, dt * 14)); bob = Math.sin(now / 85) * 2 * (1 - u)
-      if (u >= 1) { pos.x = home.x; pos.y = home.y; theta = 0; face = 1; setPose('perch'); mode = 'idle'; allOn(false) }
+      theta = lerpA(theta, HOME_TH, Math.min(1, dt * 14)); bob = Math.sin(now / 85) * 2 * (1 - u)
+      if (u >= 1) { pos.x = home.x; pos.y = home.y; theta = HOME_TH; face = -1; setPose('perch'); mode = 'idle'; allOn(false) }
     }
     else if (mode === 'free') {
       const tg = target || home, dx = tg.x - pos.x, dy = tg.y - pos.y, dist = Math.hypot(dx, dy)
@@ -259,10 +321,10 @@ export function startHum(stage, live) {
         setPose('dart'); theta = lerpA(theta, Math.atan2(vel.y, vel.x), Math.min(1, dt * 18)); face = Math.cos(theta) < 0 ? -1 : 1; leave(now, theta)
       } else {
         setPose('hover')
-        const want = target && target.th != null ? target.th : (face < 0 ? Math.PI : 0)
+        const want = !target ? HOME_TH : (target.th != null ? target.th : (face < 0 ? Math.PI : 0))
         theta = lerpA(theta, want, Math.min(1, dt * 12)); bob = Math.sin(now / 85) * 2.5
         if (target && target.hold && dist < 6) { if (!holdUntil) holdUntil = now + target.hold; else if (now > holdUntil) { target = null; holdUntil = 0 } }
-        if (!target && dist < 1.5 && sp < 12) { pos.x = home.x; pos.y = home.y; vel.x = vel.y = 0; theta = 0; face = 1; setPose('perch'); mode = 'idle' }
+        if (!target && dist < 1.5 && sp < 12) { pos.x = home.x; pos.y = home.y; vel.x = vel.y = 0; theta = HOME_TH; face = -1; bob = 0; setPose('perch'); mode = 'idle' }
       }
     }
     place(pos.x, pos.y + bob, theta)
@@ -273,8 +335,8 @@ export function startHum(stage, live) {
 
   function sit() {
     layout()
-    pos = { x: home.x, y: home.y }; vel = { x: 0, y: 0 }; theta = 0; face = 1
-    setPose('perch'); place(pos.x, pos.y, 0)
+    pos = { x: home.x, y: home.y }; vel = { x: 0, y: 0 }; theta = HOME_TH; face = -1
+    setPose('perch'); place(pos.x, pos.y, HOME_TH)
   }
 
   function go(t) {
@@ -306,10 +368,10 @@ export function startHum(stage, live) {
     try {
       if (!live) { revealAll(); sit(); mode = 'idle'; return }
       layout()
+      all('[data-hum-all]').forEach((el) => el.removeAttribute('data-hum-on'))
       R.forEach((o) => { o.on = false; o.el.removeAttribute('data-hum-on'); o.el.removeAttribute('data-hum-done') })
-      statText.forEach((_, b) => { const p = statParts(b); if (p) b.textContent = '0' + p.suf })
-      path = buildPath(); T = flightSeconds(path.L); lastD = 0
-      pos = { x: home.x, y: home.y }; setPose('perch'); place(pos.x, pos.y, 0)
+      path = buildPath(); T = flightSeconds(path.L); pace = mkPace(path.L, passA, passB); lastD = 0
+      pos = { x: home.x, y: home.y }; theta = HOME_TH; setPose('perch'); place(pos.x, pos.y, HOME_TH)
       mode = 'wait'; t0 = performance.now()
       /* A hidden tab gets no frames: show the page anyway. */
       later(() => allOn(true), (T + 2.5) * 1000)
@@ -318,7 +380,6 @@ export function startHum(stage, live) {
       kick()
     } catch (e) {
       revealAll()
-      statText.forEach((txt, b) => { b.textContent = txt })
     }
   }
 
@@ -333,6 +394,5 @@ export function startHum(stage, live) {
     window.removeEventListener('resize', onResize)
     stage.removeEventListener('click', onClick)
     ctas.forEach((b) => { b.removeEventListener('pointerenter', onEnter); b.removeEventListener('pointerleave', onLeave) })
-    statText.forEach((txt, b) => { b.textContent = txt })
   }
 }

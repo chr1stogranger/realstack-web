@@ -166,6 +166,15 @@ const LogoIcon = ({ size = 32 }) => (
   </svg>
 )
 
+/* The strip under the hero: what a loan officer gets, in four. Each one is
+   live for every customer and on the "What's inside" map below. */
+const VALUE_POINTS = [
+  { title: 'Mortgage calculator', line: 'Every dollar of the payment and the cash to close, on screen with your client.', icon: <I.Grid s={20} /> },
+  { title: 'Mortgage CRM', line: 'Your whole book in one place, from first lead to years after closing.', icon: <I.Users s={20} /> },
+  { title: 'Refi Hunter', line: 'Shows which past clients are worth a call when rates drop.', icon: <I.TrendUp s={20} /> },
+  { title: 'Marketing', line: 'Co-branded flyers, email flows and after-closing emails, built in.', icon: <I.Bolt s={20} /> },
+]
+
 const products = [
   {
     name: 'Mortgage Blueprint',
@@ -407,7 +416,7 @@ export default function App() {
       </header>
       <main id="main">
 
-      {/* ─── HERO ─── Hum (the hummingbird, Hum.jsx) flies once through the hero and the stats; the data-hum marks are what he flies past. */}
+      {/* ─── HERO ─── Hum (the hummingbird, Hum.jsx) flies one loop around the headline and brings in "humming."; the data-hum marks are what he flies past. */}
       <HumStage>
       <section className="hero" id="hero">
         <div className="hero-aurora">
@@ -418,14 +427,14 @@ export default function App() {
         <div className="hero-grid"></div>
         <div className="container animate">
           <div className="label" data-hum="label" style={{marginBottom:24}}>MORTGAGE TECHNOLOGY PLATFORM</div>
-          <h1>The full real estate<br/><span data-hum="stack">stack</span> <span className="gradient" data-hum="grad"><HumLetters text="in your pocket." /></span></h1>
-          <p className="hum-tag" data-hum="tag">Keep your pipeline <HumWord /></p>
-          <p className="subtitle" data-hum-rb="" data-hum-rx="90">Mortgage calculator. Deal management. Price discovery. Everything a modern mortgage professional needs, in one platform.</p>
-          <div className="btn-group" data-hum="btns" style={{justifyContent:'center'}}>
-            <a href={LINKS.blueprint} target="_blank" rel="noopener noreferrer" className="btn btn-shimmer btn-lg" data-hum-rb="" data-hum-rx="84" data-hum-burst="" data-hum-cta="">Try Blueprint Free</a>
-            <a href="#pricing" onClick={(e) => openSignup(founderOn ? 'founder' : 'ops_monthly', e)} className="btn btn-secondary btn-lg" data-hum-rb="" data-hum-rx="84" data-hum-burst="" data-hum-cta="" style={{cursor:'pointer'}}>Start Free Trial <I.ArrowRight /></a>
+          <h1><span data-hum="top">The full real estate</span><br/><span data-hum="stack">stack</span> <span className="gradient" data-hum="grad"><HumLetters text="in your pocket." /></span></h1>
+          <p className="hum-tag">Keep your pipeline <HumWord /></p>
+          <p className="subtitle">Mortgage calculator. Deal management. Price discovery. Everything a modern mortgage professional needs, in one platform.</p>
+          <div className="btn-group" style={{justifyContent:'center'}}>
+            <a href={LINKS.blueprint} target="_blank" rel="noopener noreferrer" className="btn btn-shimmer btn-lg" data-hum-cta="">Try Blueprint Free</a>
+            <a href="#pricing" onClick={(e) => openSignup(founderOn ? 'founder' : 'ops_monthly', e)} className="btn btn-secondary btn-lg" data-hum-cta="" style={{cursor:'pointer'}}>Start Free Trial <I.ArrowRight /></a>
           </div>
-          <div className="hero-badges" data-hum-rb="" data-hum-rx="240">
+          <div className="hero-badges">
             <div className="hero-chip"><div className="dot"></div>4 Live.</div>
             <div className="hero-chip"><div className="dot" style={{background:'var(--accent)'}}></div>Built by a Broker</div>
             {spotsShown && (
@@ -434,29 +443,21 @@ export default function App() {
           </div>
         </div>
       </section>
-
-      {/* ─── STATS ─── */}
-      <div className="container animate delay-2">
-        <div className="stats-bar" data-hum="stats">
-          <div className="stat-item" data-hum-rb="" data-hum-rx="120" data-hum-burst="">
-            <div className="stat-value">1,000+</div>
-            <div className="stat-label">Loans Closed</div>
-          </div>
-          <div className="stat-item" data-hum-rb="" data-hum-rx="120" data-hum-burst="">
-            <div className="stat-value">14yr</div>
-            <div className="stat-label">Bay Area Network</div>
-          </div>
-          <div className="stat-item" data-hum-rb="" data-hum-rx="120" data-hum-burst="">
-            <div className="stat-value">8</div>
-            <div className="stat-label">States Licensed</div>
-          </div>
-          <div className="stat-item" data-hum-rb="" data-hum-rx="120" data-hum-burst="">
-            <div className="stat-value">4</div>
-            <div className="stat-label">Products</div>
-          </div>
-        </div>
-      </div>
       </HumStage>
+
+      {/* ─── WHAT YOU GET ─── the four things a loan officer asks about first (Chris 2026-12-09: these, not the loan counts, which sit small underneath and in About). */}
+      <div className="container animate delay-2">
+        <div className="value-bar">
+          {VALUE_POINTS.map((v) => (
+            <div key={v.title} className="value-item">
+              <div className="value-icon">{v.icon}</div>
+              <div className="value-title">{v.title}</div>
+              <div className="value-line">{v.line}</div>
+            </div>
+          ))}
+        </div>
+        <p className="value-proof">Built by a working mortgage broker: 1,000+ loans closed, a 14-year Bay Area network, licensed in 8 states.</p>
+      </div>
 
       {/* ─── THE FLOW: one borrower, Blueprint → PricePoint → Ops → after closing ─── */}
       <Flow onTrial={(e) => openSignup(founderOn ? 'founder' : 'ops_monthly', e)} />
