@@ -10,7 +10,7 @@ export const MAP_PRODUCTS = [
     id: 'ops', name: 'RealStack Ops', short: 'Ops', color: '#12A150', ink: '#0B7A3B', x: 235, y: 240, r: 72,
     line: 'The mortgage CRM that runs your whole book, from first lead to years after closing.',
     features: [
-      ['Live pipeline', 'Every file between setup and funding in one table, synced from your Arive account.'],
+      ['Live pipeline', 'Every file between setup and funding in one table, synced from your Arive account. Each loan has a milestone timeline you can email to the borrower and agents, with contingency dates on a purchase.'],
       ['Leads', 'Everyone not yet in contract, by stage and by last activity.'],
       ['Lender conditions', "The lender's condition list, read from the approval letter and tracked to clear-to-close."],
       ['Partners', 'Your real estate agents and other referral partners, with who sent you what.'],
