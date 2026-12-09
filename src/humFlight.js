@@ -449,6 +449,16 @@ export function startHum(stage, live, roam) {
     const top = stage.getBoundingClientRect().top, line = window.innerHeight * FOLLOW_LINE
     let k = 0
     for (let i = 1; i < spots.length; i++) if (spots[i].y + top < line) k = i
+    /* At the very bottom of the page the last heading may never get that high. */
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+      for (let i = k + 1; i < spots.length; i++) if (spots[i].y + top < window.innerHeight - 40) k = i
+    }
+    /* On a tall screen the next heading is past the line while he is still
+       in plain view: he does not leave a perch for one further down until
+       his own has reached the page header. */
+    if (k > cur && home.y + top - 122 * s > 64) k = cur
+    /* Back at the very top of the page he is home in the hero, however tall the screen. */
+    if (window.scrollY <= 4) k = 0
     if (k !== cur) {
       cur = k; home = spots[cur]; away = true; perch.style.opacity = '0'
       if (mode === 'idle') { mode = 'free'; target = null; holdUntil = 0 }
