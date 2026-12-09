@@ -443,7 +443,6 @@ export default function App() {
           </div>
         </div>
       </section>
-      </HumStage>
 
       {/* ─── WHAT YOU GET ─── the four things a loan officer asks about first (Chris 2026-12-09: these, not the loan counts, which sit small underneath and in About). */}
       <div className="container animate delay-2">
@@ -647,6 +646,7 @@ export default function App() {
       </section>
 
       {/* ─── FOOTER ─── */}
+      </HumStage>
       </main>
 
       {signup && (

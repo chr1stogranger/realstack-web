@@ -8,8 +8,9 @@
    "humming." appears as his tail clears it. Then he climbs the right side
    and comes back over the top to his perch.
    Each `data-hum-rx` element is switched on (`data-hum-on`) as he passes.
-   Afterwards a click on the hero or a pointer over a main button brings him
-   over. Everything is one-shot: the frame loop stops when he is perched and
+   Afterwards he follows the reader down the page: as each section heading
+   scrolls into view he flies to a perch beside it (see spotFor / follow).
+   A click on the page or a pointer over a main hero button brings him over. Everything is one-shot: the frame loop stops when he is perched and
    nothing is fading.
 
    Never leave content hidden: every exit path (missing mark, hidden tab,
@@ -28,8 +29,8 @@ const SPEED = 1000, T_MIN = 1.9, T_MAX = 3.0
    the fly-by. BEAT_MS is the gap between "Keep", "your", "pipeline" and
    the first letter of "humming.". */
 const WAIT_MS = 80, LIFT_MS = 260, HOVER_MS = 2000, BOBS = 2, BEAT_MS = 380, LAND_MS = 420
-/* Perched, he faces right, toward the words. */
-const HOME_TH = 0, HOME_FACE = 1
+/* How far down the screen a section heading must have come before he flies to it. */
+const FOLLOW_LINE = 0.72
 /* A hovering bird turns round on the spot; it never rolls over to do it. */
 const pivot = (th, want) => (Math.cos(th) * Math.cos(want) < 0 ? Math.PI - th : th)
 
@@ -104,7 +105,7 @@ export function mkPace(L, dA, dB) {
   }
 }
 
-export function startHum(stage, live) {
+export function startHum(stage, live, roam) {
   if (!stage) return () => {}
   const q = (s) => stage.querySelector(s)
   const all = (s) => Array.from(stage.querySelectorAll(s))
@@ -126,10 +127,55 @@ export function startHum(stage, live) {
   const timers = []
   const later = (fn, ms) => { const id = setTimeout(() => { if (!dead) fn() }, ms); timers.push(id); return id }
 
-  let W = 110, s = W / 320, dpr = 1, home = { x: 0, y: 0 }, R = []
+  let W = 110, s = W / 320, dpr = 1, home = { x: 0, y: 0, th: 0, face: 1 }, R = [], spots = [], cur = 0, away = false
   const rect = (el) => {
     const r = el.getBoundingClientRect(), h = stage.getBoundingClientRect()
     return { l: r.left - h.left, t: r.top - h.top, r: r.right - h.left, b: r.bottom - h.top, w: r.width, h: r.height, cx: r.left - h.left + r.width / 2, cy: r.top - h.top + r.height / 2 }
+  }
+
+  /* The first or last line of an element's text (a centered heading's box is
+     the whole column; he sits beside the words). */
+  function lineBox(el, last) {
+    const rg = document.createRange(); rg.selectNodeContents(el)
+    const rs = Array.from(rg.getClientRects()).filter((r) => r.width > 1 && r.height > 1)
+    if (!rs.length) return null
+    const key = last ? Math.max(...rs.map((r) => r.bottom)) : Math.min(...rs.map((r) => r.top))
+    const ln = rs.filter((r) => Math.abs((last ? r.bottom : r.top) - key) < r.height * 0.5)
+    const h = stage.getBoundingClientRect()
+    const l = Math.min(...ln.map((r) => r.left)), r = Math.max(...ln.map((r) => r.right)), t = Math.min(...ln.map((r) => r.top)), b = Math.max(...ln.map((r) => r.bottom))
+    return { l: l - h.left, r: r - h.left, t: t - h.top, b: b - h.top, h: b - t }
+  }
+  /* A perch beside a section heading: left of its first line facing the
+     words, else right of its last line, else beside the small label above
+     it; none when there is no clear room (he then stays where he was). */
+  function spotFor(el) {
+    const SW = stage.clientWidth, a = lineBox(el), z = lineBox(el, true)
+    if (!a || !z) return null
+    const sec = el.closest('section'), LAB = '.section-label, .label'
+    const lab = (el.parentElement && el.parentElement.querySelector(LAB)) || (sec && sec.querySelector(LAB))
+    /* Only a label that comes before the heading (4 = "el follows lab"). */
+    const lb = lab && (lab.compareDocumentPosition(el) & 4) ? lineBox(lab) : null
+    /* Every line of the heading, and its label: he must not sit on any of them. */
+    const h = stage.getBoundingClientRect(), rg = document.createRange(); rg.selectNodeContents(el)
+    const words = Array.from(rg.getClientRects()).filter((r) => r.width > 1 && r.height > 1)
+      .map((r) => ({ l: r.left - h.left, r: r.right - h.left, t: r.top - h.top, b: r.bottom - h.top }))
+    if (lb) words.push(lb)
+    /* His body, beak to tail and crown to tail tip, in the bird's own 320 units. */
+    const fits = (x, y, face) => {
+      const l = x - (face > 0 ? 66 : 153) * s, r = x + (face > 0 ? 153 : 66) * s, t = y - 92 * s, b = y + 104 * s
+      return l >= 8 && r <= SW - 8 && !words.some((w) => l < w.r - 2 && r > w.l + 2 && t < w.b - 3 && b > w.t + 3)
+    }
+    const tries = [
+      [a.l - 14 - 153 * s, a.t + a.h * 0.8 - 87 * s, 1],
+      [z.r + 14 + 153 * s, z.t + z.h * 0.8 - 87 * s, -1],
+    ]
+    if (lb) tries.push([lb.l - 10 - 153 * s, lb.b + 2 - 87 * s, 1], [lb.r + 10 + 153 * s, lb.b + 2 - 87 * s, -1])
+    for (const [x, y, face] of tries) if (fits(x, y, face)) return { x, y, th: face > 0 ? 0 : Math.PI, face, el }
+    return null
+  }
+  function placePerch() {
+    perch.style.left = (home.x - (home.face > 0 ? 58 : 50) * s) + 'px'; perch.style.top = (home.y + 87 * s) + 'px'; perch.style.width = (108 * s) + 'px'
+    perch.style.opacity = '1'
   }
 
   function layout() {
@@ -146,11 +192,19 @@ export function startHum(stage, live) {
     let hx, hy
     if (top) { const lb = rect(M.label); hx = 22 + 66 * s; hy = lb.t - 18 - 87 * s }
     else { tp = rect(M.top); hx = tp.l - 14 - 153 * s; hy = tp.t + tp.h * 0.8 - 87 * s }
-    home = { x: hx, y: hy }
-    perch.style.left = (hx - 58 * s) + 'px'; perch.style.top = (hy + 87 * s) + 'px'; perch.style.width = (108 * s) + 'px'
-    perch.style.opacity = '1'
+    /* Spot 0 is the hero perch (facing right, toward the words); the rest
+       are beside the section headings, top to bottom. */
+    spots = [{ x: hx, y: hy, th: 0, face: 1, el: null }]
+    if (roam) {
+      all('section:not(.hero) h2').forEach((el) => { const sp = spotFor(el); if (sp) spots.push(sp) })
+      spots.sort((a, b) => (a.el ? a.y : -1e9) - (b.el ? b.y : -1e9))
+    }
+    if (cur >= spots.length) cur = 0
+    home = spots[cur]
+    if (!away) placePerch()
+    /* The trail canvas is fixed to the screen, not the page: the page is far too tall for one canvas. */
     dpr = Math.min(2, window.devicePixelRatio || 1)
-    fx.width = Math.round(SW * dpr); fx.height = Math.round(stage.clientHeight * dpr)
+    fx.width = Math.round(window.innerWidth * dpr); fx.height = Math.round(window.innerHeight * dpr)
     R = all('[data-hum-rx]').map((el) => {
       const r = rect(el), wake = el.hasAttribute('data-hum-wake')
       return { el, cx: r.cx, cy: r.cy, hw: wake ? r.w / 2 : Math.max(26, r.w / 2), ry: +(el.getAttribute('data-hum-rx') || 115), wake, cue: el.getAttribute('data-hum-cue'), on: el.hasAttribute('data-hum-on') }
@@ -196,8 +250,8 @@ export function startHum(stage, live) {
     return p
   }
 
-  let pos = { x: 0, y: 0 }, vel = { x: 0, y: 0 }, theta = HOME_TH, pose = '', mode = 'idle', t0 = 0, T = 3, path = null, pace = null
-  let from = null, target = null, holdUntil = 0, face = HOME_FACE, lastT = 0, emitAcc = 0, lastPos = null, lastD = 0
+  let pos = { x: 0, y: 0 }, vel = { x: 0, y: 0 }, theta = home.th, pose = '', mode = 'idle', t0 = 0, T = 3, path = null, pace = null
+  let from = null, target = null, holdUntil = 0, face = home.face, lastT = 0, emitAcc = 0, lastPos = null, lastD = 0
   let trail = [], parts = [], cues = [], c0 = 0
 
   function setPose(p) {
@@ -276,7 +330,9 @@ export function startHum(stage, live) {
     ctx.fill(); ctx.restore()
   }
   function drawFx(now, dt) {
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, fx.width, fx.height)
+    const sh = stage.getBoundingClientRect()
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, fx.width, fx.height)
+    ctx.setTransform(dpr, 0, 0, dpr, sh.left * dpr, sh.top * dpr)
     const life = 0.75
     while (trail.length && now - trail[0].t > life * 1000) trail.shift()
     ctx.lineCap = 'round'
@@ -333,7 +389,7 @@ export function startHum(stage, live) {
     }
     else if (mode === 'fly') {
       const v = (now - t0) / (T * 1000)
-      if (v >= 1) { layout(); mode = 'land'; t0 = now; from = { x: pos.x, y: pos.y }; setPose('hover'); theta = pivot(theta, HOME_TH) }
+      if (v >= 1) { layout(); mode = 'land'; t0 = now; from = { x: pos.x, y: pos.y }; setPose('hover'); theta = pivot(theta, home.th) }
       else {
         const d = pace(v), p = path.at(d), a = path.at(d + 10), b = path.at(d - 10)
         /* On a slow frame he covers a lot of path: lay the ribbon along the
@@ -354,8 +410,8 @@ export function startHum(stage, live) {
     else if (mode === 'land') {
       const u = Math.min(1, (now - t0) / LAND_MS), e = eo(u)
       pos.x = from.x + (home.x - from.x) * e; pos.y = from.y + (home.y - from.y) * e
-      theta = lerpA(theta, HOME_TH, Math.min(1, dt * 14)); bob = Math.sin(now / 85) * 2 * (1 - u)
-      if (u >= 1) { pos.x = home.x; pos.y = home.y; theta = HOME_TH; face = HOME_FACE; setPose('perch'); mode = 'idle'; allOn(false) }
+      theta = lerpA(theta, home.th, Math.min(1, dt * 14)); bob = Math.sin(now / 85) * 2 * (1 - u)
+      if (u >= 1) { pos.x = home.x; pos.y = home.y; theta = home.th; face = home.face; setPose('perch'); mode = 'idle'; allOn(false); follow() }
     }
     else if (mode === 'free') {
       const tg = target || home, dx = tg.x - pos.x, dy = tg.y - pos.y, dist = Math.hypot(dx, dy)
@@ -366,10 +422,10 @@ export function startHum(stage, live) {
         setPose('dart'); theta = lerpA(theta, Math.atan2(vel.y, vel.x), Math.min(1, dt * 18)); face = Math.cos(theta) < 0 ? -1 : 1; leave(now, theta)
       } else {
         setPose('hover')
-        const want = !target ? HOME_TH : (target.th != null ? target.th : (face < 0 ? Math.PI : 0))
+        const want = !target ? home.th : (target.th != null ? target.th : (face < 0 ? Math.PI : 0))
         theta = lerpA(pivot(theta, want), want, Math.min(1, dt * 12)); bob = Math.sin(now / 85) * 2.5
         if (target && target.hold && dist < 6) { if (!holdUntil) holdUntil = now + target.hold; else if (now > holdUntil) { target = null; holdUntil = 0 } }
-        if (!target && dist < 1.5 && sp < 12) { pos.x = home.x; pos.y = home.y; vel.x = vel.y = 0; theta = HOME_TH; face = HOME_FACE; bob = 0; setPose('perch'); mode = 'idle' }
+        if (!target && dist < 1.5 && sp < 12) { pos.x = home.x; pos.y = home.y; vel.x = vel.y = 0; theta = home.th; face = home.face; bob = 0; setPose('perch'); mode = 'idle'; away = false; placePerch() }
       }
     }
     place(pos.x, pos.y + bob, theta)
@@ -380,9 +436,34 @@ export function startHum(stage, live) {
 
   function sit() {
     layout()
-    pos = { x: home.x, y: home.y }; vel = { x: 0, y: 0 }; theta = HOME_TH; face = HOME_FACE
-    setPose('perch'); place(pos.x, pos.y, HOME_TH)
+    pos = { x: home.x, y: home.y }; vel = { x: 0, y: 0 }; theta = home.th; face = home.face
+    setPose('perch'); place(pos.x, pos.y, home.th)
   }
+
+  /* Following the reader: his home is the lowest heading that has come
+     FOLLOW_LINE of the way up the screen (the hero perch until one has).
+     When that changes he flies there; the spring in 'free' mode does the
+     flying, since with no target it heads for home. */
+  function follow() {
+    if (!roam || dead || !started || (mode !== 'idle' && mode !== 'free')) return
+    const top = stage.getBoundingClientRect().top, line = window.innerHeight * FOLLOW_LINE
+    let k = 0
+    for (let i = 1; i < spots.length; i++) if (spots[i].y + top < line) k = i
+    if (k !== cur) {
+      cur = k; home = spots[cur]; away = true; perch.style.opacity = '0'
+      if (mode === 'idle') { mode = 'free'; target = null; holdUntil = 0 }
+      kick()
+    } else if (mode === 'idle' && home.el) {
+      /* A heading that moved under him (a pinned section, late layout): stay on it. */
+      const sp = spotFor(home.el)
+      if (sp && (Math.abs(sp.x - home.x) > 0.5 || Math.abs(sp.y - home.y) > 0.5)) {
+        spots[cur] = home = sp; pos.x = sp.x; pos.y = sp.y; theta = sp.th; face = sp.face
+        place(pos.x, pos.y, theta); placePerch()
+      }
+    }
+  }
+  let sc = 0
+  const onScroll = () => { if (!sc) sc = requestAnimationFrame(() => { sc = 0; if (!dead) follow() }) }
 
   function go(t) {
     if (mode !== 'idle' && mode !== 'free') return
@@ -401,27 +482,31 @@ export function startHum(stage, live) {
     go(right ? { x: x - 142 * s, y: y + 46 * s, th: 0, hold: 1400 } : { x: x + 142 * s, y: y + 46 * s, th: Math.PI, hold: 1400 })
     burst(x, y, 8); kick()
   }
-  let rz = 0
+  let rz = 0, ro = null
   const onResize = () => {
     clearTimeout(rz)
-    rz = setTimeout(() => { if (dead || !started) return; if (mode === 'idle') sit(); else layout() }, 140)
+    rz = setTimeout(() => { if (dead || !started) return; if (mode === 'idle') sit(); else layout(); follow() }, 140)
   }
 
   function boot() {
     if (dead || started) return
     started = true
     try {
-      if (!live) { revealAll(); sit(); mode = 'idle'; return }
+      if (roam) {
+        ctas.forEach((b) => { b.addEventListener('pointerenter', onEnter); b.addEventListener('pointerleave', onLeave) })
+        stage.addEventListener('click', onClick)
+        window.addEventListener('scroll', onScroll, { passive: true })
+        if (window.ResizeObserver) { ro = new ResizeObserver(onResize); ro.observe(stage) }
+      }
+      if (!live) { revealAll(); sit(); mode = 'idle'; follow(); return }
       layout()
       all('[data-hum-all]').forEach((el) => el.removeAttribute('data-hum-on'))
       R.forEach((o) => { o.on = false; o.el.removeAttribute('data-hum-on'); o.el.removeAttribute('data-hum-done') })
       path = buildPath(); T = flightSeconds(path.L); pace = mkPace(path.L, passA, passB); lastD = 0; buildCues(); c0 = 0
-      pos = { x: home.x, y: home.y }; theta = HOME_TH; setPose('perch'); place(pos.x, pos.y, HOME_TH)
+      pos = { x: home.x, y: home.y }; theta = home.th; setPose('perch'); place(pos.x, pos.y, home.th)
       mode = 'wait'; t0 = performance.now()
       /* A hidden tab gets no frames: show the page anyway. */
       later(() => allOn(true), (T + 2.5) * 1000 + LIFT_MS + HOVER_MS)
-      ctas.forEach((b) => { b.addEventListener('pointerenter', onEnter); b.addEventListener('pointerleave', onLeave) })
-      stage.addEventListener('click', onClick)
       kick()
     } catch (e) {
       revealAll()
@@ -437,6 +522,9 @@ export function startHum(stage, live) {
     if (raf) cancelAnimationFrame(raf)
     timers.forEach(clearTimeout); clearTimeout(rz)
     window.removeEventListener('resize', onResize)
+    window.removeEventListener('scroll', onScroll)
+    if (sc) cancelAnimationFrame(sc)
+    if (ro) ro.disconnect()
     stage.removeEventListener('click', onClick)
     ctas.forEach((b) => { b.removeEventListener('pointerenter', onEnter); b.removeEventListener('pointerleave', onLeave) })
   }

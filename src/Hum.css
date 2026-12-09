@@ -4,9 +4,10 @@
    so without it the hero reads exactly as plain markup. */
 .hum-stage { position: relative; overflow-x: clip; }
 
-.hum-fx { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
+/* The trail is drawn on a canvas fixed to the screen (the page is too tall for one canvas). */
+.hum-fx { position: fixed; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
 .hum-perch {
-  position: absolute; height: 4px; border-radius: 4px; opacity: 0; pointer-events: none; z-index: 2;
+  position: absolute; height: 4px; border-radius: 4px; opacity: 0; pointer-events: none; z-index: 2; transition: opacity 0.25s ease;
   background: linear-gradient(90deg, #C7D6FF, #9DB8FF);
 }
 .hum-bird {
@@ -44,7 +45,7 @@
 .hum-stage[data-hum-top] .hero { padding-top: 168px; }
 
 /* ── Live only: the page waits for Hum ── */
-.hum-live .animate { animation: none; }
+.hum-live .hero .animate { animation: none; }
 .hum-live .hero > .container { animation: humFade 0.45s ease both; }
 @keyframes humFade { from { opacity: 0; } to { opacity: 1; } }
 

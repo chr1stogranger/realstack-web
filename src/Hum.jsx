@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import './Hum.css'
 import { startHum } from './humFlight.js'
 
-/* Hum, the hummingbird in the hero (added 2026-12-08).
-   <HumStage> wraps the hero and draws the bird, his perch and the trail
-   canvas over it. The flight itself is in humFlight.js; it finds what to
+/* Hum, the hummingbird (added 2026-12-08; follows the page since 2026-12-09).
+   <HumStage> wraps the whole home page and draws the bird, his perch and
+   the trail canvas over it. He opens in the hero, then flies to a perch
+   beside each section heading (every `section h2`) as it scrolls in. The flight itself is in humFlight.js; it finds what to
    fly past by data attribute:
      data-hum="label|top|stack|grad|word"   places the path is built from
      data-hum-rx="<px>"    switched on when Hum passes within that many px
@@ -141,7 +142,10 @@ export function HumStage({ children }) {
     const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
     return !calm && window.scrollY < 200
   })
-  useEffect(() => startHum(ref.current, live), [live])
+  /* The opening flight needs the page at the top; following the reader
+     down the page only needs motion to be allowed. */
+  const [roam] = useState(() => typeof window !== 'undefined' && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches))
+  useEffect(() => startHum(ref.current, live, roam), [live, roam])
   return (
     <div ref={ref} className={'hum-stage' + (live ? ' hum-live' : '')}>
       {children}
