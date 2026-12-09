@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Flow from './Flow.jsx'
 import FeatureMap from './FeatureMap.jsx'
+import { HumStage, HumLetters, HumWord } from './Hum.jsx'
 
 const LINKS = {
   blueprint: 'https://blueprint.realstack.app',
@@ -406,7 +407,8 @@ export default function App() {
       </header>
       <main id="main">
 
-      {/* ─── HERO ─── */}
+      {/* ─── HERO ─── Hum (the hummingbird, Hum.jsx) flies once through the hero and the stats; the data-hum marks are what he flies past. */}
+      <HumStage>
       <section className="hero" id="hero">
         <div className="hero-aurora">
           <div className="blob blob-1"></div>
@@ -415,14 +417,15 @@ export default function App() {
         </div>
         <div className="hero-grid"></div>
         <div className="container animate">
-          <div className="label" style={{marginBottom:24}}>MORTGAGE TECHNOLOGY PLATFORM</div>
-          <h1>The full real estate<br/>stack <span className="gradient">in your pocket.</span></h1>
-          <p className="subtitle">Mortgage calculator. Deal management. Price discovery. Everything a modern mortgage professional needs, in one platform.</p>
-          <div className="btn-group" style={{justifyContent:'center'}}>
-            <a href={LINKS.blueprint} target="_blank" rel="noopener noreferrer" className="btn btn-shimmer btn-lg">Try Blueprint Free</a>
-            <a href="#pricing" onClick={(e) => openSignup(founderOn ? 'founder' : 'ops_monthly', e)} className="btn btn-secondary btn-lg" style={{cursor:'pointer'}}>Start Free Trial <I.ArrowRight /></a>
+          <div className="label" data-hum="label" style={{marginBottom:24}}>MORTGAGE TECHNOLOGY PLATFORM</div>
+          <h1>The full real estate<br/><span data-hum="stack">stack</span> <span className="gradient" data-hum="grad"><HumLetters text="in your pocket." /></span></h1>
+          <p className="hum-tag" data-hum="tag">Keep your pipeline <HumWord /></p>
+          <p className="subtitle" data-hum-rb="" data-hum-rx="90">Mortgage calculator. Deal management. Price discovery. Everything a modern mortgage professional needs, in one platform.</p>
+          <div className="btn-group" data-hum="btns" style={{justifyContent:'center'}}>
+            <a href={LINKS.blueprint} target="_blank" rel="noopener noreferrer" className="btn btn-shimmer btn-lg" data-hum-rb="" data-hum-rx="84" data-hum-burst="" data-hum-cta="">Try Blueprint Free</a>
+            <a href="#pricing" onClick={(e) => openSignup(founderOn ? 'founder' : 'ops_monthly', e)} className="btn btn-secondary btn-lg" data-hum-rb="" data-hum-rx="84" data-hum-burst="" data-hum-cta="" style={{cursor:'pointer'}}>Start Free Trial <I.ArrowRight /></a>
           </div>
-          <div className="hero-badges">
+          <div className="hero-badges" data-hum-rb="" data-hum-rx="240">
             <div className="hero-chip"><div className="dot"></div>4 Live.</div>
             <div className="hero-chip"><div className="dot" style={{background:'var(--accent)'}}></div>Built by a Broker</div>
             {spotsShown && (
@@ -434,25 +437,26 @@ export default function App() {
 
       {/* ─── STATS ─── */}
       <div className="container animate delay-2">
-        <div className="stats-bar">
-          <div className="stat-item">
+        <div className="stats-bar" data-hum="stats">
+          <div className="stat-item" data-hum-rb="" data-hum-rx="120" data-hum-burst="">
             <div className="stat-value">1,000+</div>
             <div className="stat-label">Loans Closed</div>
           </div>
-          <div className="stat-item">
+          <div className="stat-item" data-hum-rb="" data-hum-rx="120" data-hum-burst="">
             <div className="stat-value">14yr</div>
             <div className="stat-label">Bay Area Network</div>
           </div>
-          <div className="stat-item">
+          <div className="stat-item" data-hum-rb="" data-hum-rx="120" data-hum-burst="">
             <div className="stat-value">8</div>
             <div className="stat-label">States Licensed</div>
           </div>
-          <div className="stat-item">
+          <div className="stat-item" data-hum-rb="" data-hum-rx="120" data-hum-burst="">
             <div className="stat-value">4</div>
             <div className="stat-label">Products</div>
           </div>
         </div>
       </div>
+      </HumStage>
 
       {/* ─── THE FLOW: one borrower, Blueprint → PricePoint → Ops → after closing ─── */}
       <Flow onTrial={(e) => openSignup(founderOn ? 'founder' : 'ops_monthly', e)} />

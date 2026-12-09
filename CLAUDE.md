@@ -17,3 +17,10 @@ When a change here adds, removes, renames or visibly changes a user-facing featu
 3. **Say so.** The final message names which maps were updated, or says why a map needed no change.
 
 Work that no user would notice (refactors, fixes that restore the described behavior, infra) needs no map change.
+
+## Hum, the hummingbird in the hero (added 2026-12-08)
+- Hum is the RealStack brand mascot (Chris 2026-12-08; the robots stay the agents in Ops). `src/Hum.jsx` (`HumStage` wraps the hero and the stats bar; `HumLetters`, `HumWord`), `src/Hum.css`, and the flight in `src/humFlight.js` (plain DOM and one canvas, no library).
+- He flies once on load and switches the page on as he passes. The flight finds things by data attribute, listed at the top of `Hum.jsx`: `data-hum="label|stack|grad|tag|btns|stats"` build the path, `data-hum-rx` is switched on when he passes, `data-hum-rb` starts hidden. **A new element in the hero that should wait for him needs `data-hum-rb` and `data-hum-rx`; one without them just shows.**
+- **Nothing may stay hidden.** Every "starts hidden" rule hangs off `.hum-live`, which is set only when motion is allowed and the page opened at the top; a hidden tab, a missing mark or a throw ends in `revealAll()`. Keep that when changing it.
+- Speed is `SPEED`, `T_MIN`, `T_MAX` at the top of `humFlight.js` (Chris picked the middle of two tries). Chris's placement calls: Hum sits LEFT of "stack", big; little space between the headline and "Keep your pipeline humming."; "humming." stays hidden until he flies past it. On a phone there is no room beside "stack", so he sits above the overline (`data-hum-top`).
+- His colors are literal character colors in `Hum.jsx`. He is not in the brand kit yet (Chris: "Not yet").
