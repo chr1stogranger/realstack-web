@@ -11,13 +11,13 @@ export const MAP_PRODUCTS = [
     line: 'The mortgage CRM that runs your whole book, from first lead to years after closing.',
     features: [
       ['Live pipeline', 'Every file between setup and funding in one table, synced from your Arive account, with the files closing soon laid out on one line by closing date. Each loan has a milestone timeline you can email to the borrower and agents, with contingency dates on a purchase.'],
-      ['Leads', 'Everyone not yet in contract, by stage and by last activity.'],
+      ['Leads', 'Everyone not yet in contract, by stage and by last activity, each with a next step you can change.'],
       ['Lender conditions', "The lender's condition list, read from the approval letter and tracked to clear-to-close."],
       ['Partners', 'Your real estate agents and other referral partners, with who sent you what.'],
-      ['Email flows', 'Sequences you build once in a full email editor with headings, fonts, lists, links, buttons and emoji, sent on a schedule with a compliance footer and an unsubscribe link. See each email going out this week, read it as your client will, and approve or skip it before it sends.'],
-      ['Flyers', 'Compliant, co-branded flyers with a QR code that opens the numbers in Blueprint.'],
+      ['Email flows', 'Sequences you build once in a full email editor with headings, fonts, lists, links, buttons, emoji and a video card with a play button, sent on a schedule with a compliance footer and an unsubscribe link. See each email going out this week, read it as your client will, and approve or skip it before it sends.'],
+      ['Flyers', 'Compliant, co-branded flyers with a QR code that opens the numbers in Blueprint. Visitors can leave their name and a phone or email without signing in, and you see how many scans and leads each flyer brought.'],
       ['Email signatures', 'Build your signature and see which links in it get clicked.'],
-      ['Refi Hunter', "Shows which past clients would save enough at today's rates to be worth a call, and watches anyone whose refinance doesn't make sense yet, with a date to check back in."],
+      ['Refi Hunter', "Shows which past clients would save enough at today's rates to be worth a call, emails you when one reaches the rate you set, and watches anyone whose refinance doesn't make sense yet, with a date to check back in."],
       ['After-closing emails', 'Review requests, refinance check-ins, birthdays and loan anniversaries drafted for you. Nothing sends without your click.'],
       ['Commissions', 'Commission on every loan by month, including what each teammate is paid.'],
       ['Analytics', 'Volume, conversion, loan mix and referral sources for your book.'],
@@ -36,7 +36,7 @@ export const MAP_PRODUCTS = [
       ['Planning tools', "Rent vs buy, seller net, investor, rate and points, and tax savings. On a VA loan: how much entitlement is left, the most a veteran can borrow with $0 down, and VA's residual income test."],
       ['Down payment optimizer', 'Put more down, or keep the money invested? See the market return it would take to come out ahead, with mortgage insurance, taxes and time counted, including the tax on selling investments to fund it.'],
       ['Refinance', 'Does the rate drop enough, how long to break even, and does the loan pay off sooner. When the current loan is adjustable, see it at its next adjustments, and email the summaries of several scenarios at once.'],
-      ['Home insurance by ZIP', 'See what homes in a California ZIP pay for insurance, the fire zone at the address, and how hard it may be to insure.'],
+      ['Home insurance by ZIP', 'See what homes in a California ZIP pay for insurance, the fire and flood zones at the address, and how hard it may be to insure.'],
       ['Tax bill lookup', "Pull the current owner's property tax bill by address. In 29 California counties the tax rate and fixed assessments come straight off the county's bill."],
       ['Transfer tax by city', "Every California city's transfer tax by sale price, and what the city and county taxes come to on your home."],
       ['Homes beside the numbers', 'Open the homes for sale next to the calculator and the payment follows each one you look at. In the cities PricePoint covers.'],
@@ -76,7 +76,7 @@ export const MAP_PRODUCTS = [
 // What passes between the products, in a visitor's words.
 export const MAP_LINKS = [
   { from: 'ops', to: 'blueprint', text: 'Share a Blueprint straight from a lead or a loan. Your client sees their loan milestones inside it.' },
-  { from: 'blueprint', to: 'ops', text: 'Someone scans your flyer and signs in to save the numbers. They land in your pipeline as a lead.' },
+  { from: 'blueprint', to: 'ops', text: 'Someone scans your flyer and leaves their contact info, or signs in to save the numbers. They land in your pipeline as a lead.' },
   { from: 'pricepoint', to: 'blueprint', text: 'Side by side, Blueprint follows the home you are looking at in PricePoint: price, address and HOA dues filled in.', both: true },
   { from: 'markets', to: 'blueprint', text: 'Markets and PricePoint live in the same app as Blueprint, one tap apart.', both: true },
 ]
