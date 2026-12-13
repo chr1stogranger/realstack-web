@@ -486,7 +486,9 @@ export function startHum(stage, live, roam) {
   }
   const onLeave = () => { if (mode === 'free') { target = null; holdUntil = 0 } }
   const onClick = (ev) => {
-    if (ev.target.closest && ev.target.closest('a,button,input,select,textarea,video,label')) return
+    // Real controls keep their click. That includes the SVG product cores in the
+    // feature map, which are <g role="button">, not <button>.
+    if (ev.target.closest && ev.target.closest('a,button,input,select,textarea,video,label,[role="button"],[role="tab"],summary')) return
     if (mode !== 'idle' && mode !== 'free') return
     const h = stage.getBoundingClientRect(), x = ev.clientX - h.left, y = ev.clientY - h.top, right = x >= pos.x
     go(right ? { x: x - 142 * s, y: y + 46 * s, th: 0, hold: 1400 } : { x: x + 142 * s, y: y + 46 * s, th: Math.PI, hold: 1400 })
