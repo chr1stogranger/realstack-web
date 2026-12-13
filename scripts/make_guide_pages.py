@@ -24,6 +24,25 @@ def md(s):
     s = html.escape(s, quote=False)
     return re.sub(r'\*\*(.+?)\*\*', r'<strong>\1</strong>', s)
 
+def webp_size(name):
+    """Pixel width and height of public/guides/img/<name>, read from the WebP
+    header, so every <img> gets width/height and the page does not shift
+    when a lazy screenshot loads. Returns None if the file is missing."""
+    p = os.path.join(ROOT, 'public', 'guides', 'img', name)
+    if not os.path.exists(p):
+        return None
+    with open(p, 'rb') as f:
+        d = f.read(30)
+    chunk = d[12:16]
+    if chunk == b'VP8X':
+        return 1 + int.from_bytes(d[24:27], 'little'), 1 + int.from_bytes(d[27:30], 'little')
+    if chunk == b'VP8 ':
+        return int.from_bytes(d[26:28], 'little') & 0x3fff, int.from_bytes(d[28:30], 'little') & 0x3fff
+    if chunk == b'VP8L':
+        b = int.from_bytes(d[21:25], 'little')
+        return (b & 0x3fff) + 1, ((b >> 14) & 0x3fff) + 1
+    return None
+
 CSS = """
       :root {
         /* White look (2026-11-18), same tokens as src/App.css */
@@ -150,6 +169,7 @@ def page(slug, title, desc, body, film=False):
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="{html.escape(title)}" />
     <meta name="twitter:description" content="{html.escape(desc)}" />
+    <meta name="twitter:image" content="{BASE}/og-image.png?v=2" />
     <link rel="canonical" href="{BASE}{path}" />
     <title>{html.escape(title)}</title>
     <link rel="stylesheet" href="/fonts/fonts.css" />
@@ -181,7 +201,9 @@ def guide_body(overline, h1, sub, steps, ctas, numbered=True):
         fig = ''
         if s.get('img'):
             cls = ' class="phone"' if s.get('phone') else ''
-            fig = (f'\n            <figure{cls}><img src="/guides/img/{s["img"]}" alt="{html.escape(s["alt"])}" loading="lazy" />'
+            wh = webp_size(s['img'])
+            dims = f' width="{wh[0]}" height="{wh[1]}"' if wh else ''
+            fig = (f'\n            <figure{cls}><img src="/guides/img/{s["img"]}" alt="{html.escape(s["alt"])}"{dims} loading="lazy" />'
                    f'<figcaption>{html.escape(s["caption"])}</figcaption></figure>')
         call = ''
         if s.get('callout'):
