@@ -387,7 +387,7 @@ export default function App() {
             <LogoIcon size={30} />
             <span className="logo-text"><span className="real">Real</span><span className="stack">Stack</span></span>
           </a>
-          <nav className="nav">
+          <nav className="nav" aria-label="Primary">
             <a href="#flow" onClick={(e) => scrollTo('flow', e)}>How it works</a>
             <a href="#watch" onClick={(e) => scrollTo('watch', e)}>Watch</a>
             <a href="#products" onClick={(e) => scrollTo('products', e)}>Products</a>
