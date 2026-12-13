@@ -170,12 +170,12 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--font); line-height: 1.1; letter-spac
 .btn-accent:hover { box-shadow: 0 6px 18px rgba(59,107,245,0.3); transform: translateY(-1px); }
 /* The main action: black pill with the rainbow edge (Ops' Plaid button).
    .btn-shimmer and .btn-white keep their names so the markup doesn't move. */
-.btn-rainbow, .btn-shimmer, .btn-white, .nav-cta {
+.btn-shimmer, .btn-white, .nav-cta {
   color: #fff; border: 1.5px solid transparent;
   background: linear-gradient(#111111, #111111) padding-box, var(--rainbow) border-box;
   box-shadow: 0 6px 18px rgba(17,17,17,0.16);
 }
-.btn-rainbow:hover, .btn-shimmer:hover, .btn-white:hover, .nav-cta:hover {
+.btn-shimmer:hover, .btn-white:hover, .nav-cta:hover {
   border-color: transparent;
   background: linear-gradient(#2B2B2B, #2B2B2B) padding-box, var(--rainbow) border-box;
   box-shadow: 0 8px 22px rgba(17,17,17,0.2);
@@ -257,7 +257,6 @@ section { padding: 100px 0; position: relative; }
 }
 .tag-live { background: rgba(14,138,67,0.1); color: var(--green); }
 .tag-beta { background: rgba(59,107,245,0.1); color: var(--accent-light); }
-.tag-coming { background: rgba(184,110,0,0.1); color: var(--amber); }
 
 /* Card accent borders */
 .product-card::before {
