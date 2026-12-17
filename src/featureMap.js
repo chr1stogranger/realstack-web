@@ -10,7 +10,7 @@ export const MAP_PRODUCTS = [
     id: 'ops', name: 'RealStack Ops', short: 'Ops', color: '#12A150', ink: '#0B7A3B', x: 235, y: 240, r: 72,
     line: 'The mortgage CRM that runs your whole book, from first lead to years after closing.',
     features: [
-      ['Live pipeline', 'Every file between setup and funding in one table, synced from your Arive account, with the files closing soon laid out on one line by closing date. Each loan has a milestone timeline you can email to the borrower and agents, with contingency dates on a purchase. Enter the days to close and the milestone dates fill in for you to confirm.'],
+      ['Live pipeline', 'Every file between setup and funding in one table, synced from your Arive account, with the files closing soon laid out on one line by closing date. Add rate locks, contingencies, signings and expiring documents to that line, with anything that runs out before closing in red. Each loan has a milestone timeline you can email to the borrower and agents, with contingency dates on a purchase. Enter the days to close and the milestone dates fill in for you to confirm.'],
       ['Leads', 'Everyone not yet in contract, by stage and by last activity, each with a next step you can change.'],
       ['Lender conditions', "The lender's condition list, read from the approval letter and tracked to clear-to-close."],
       ['Partners', 'Your real estate agents and other referral partners, with who sent you what.'],
@@ -34,7 +34,7 @@ export const MAP_PRODUCTS = [
       ['Qualifying', 'Income, debts and assets answer one question: what can I qualify for?'],
       ['Scenarios', 'Several scenarios for one buyer, compared side by side.'],
       ['Planning tools', "Rent vs buy, seller net, investor, and tax savings. On a VA loan: how much entitlement is left, the most a veteran can borrow with $0 down, and VA's residual income test."],
-      ['Down payment optimizer', 'Put more down, or keep the money invested? See the market return it would take to come out ahead, with mortgage insurance, taxes and time counted, including the tax on selling investments to fund it.'],
+      ['Down payment', "Put more down, or keep the money invested? See the market return it would take to come out ahead, with mortgage insurance, taxes and time counted, including the tax on selling investments to fund it. On a California purchase, see what CalHFA's down payment assistance does to the rate, the payment and the cash to close, at CalHFA's posted rates, and what is owed back after a sale."],
       ['Refinance', 'Does the rate drop enough, how long to break even, and does the loan pay off sooner. When the current loan is adjustable, see it at its next adjustments, and email the summaries of several scenarios at once.'],
       ['Home insurance by ZIP', 'See what homes in a California ZIP pay for insurance, the fire and flood zones at the address, and how hard it may be to insure.'],
       ['Property and transfer taxes', "Pull the current owner's property tax bill by address. In 29 California counties the tax rate and fixed assessments come straight off the county's bill. See every California city's transfer tax by sale price, and what the city and county taxes come to on your home."],
