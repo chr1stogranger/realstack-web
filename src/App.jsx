@@ -8,6 +8,7 @@ const LINKS = {
   pricepoint: 'https://blueprint.realstack.app/pricepoint',
   markets: 'https://blueprint.realstack.app/markets',
   ops: 'https://ops.realstack.app',
+  liveDemo: 'https://demo.realstack.app',
   demo: 'https://calendar.google.com/calendar/appointments/schedules/AcZssZ1-8azd5gDvrV_6Sy8_ws2wgYkiepiDuq7YQabFb65XXQYsLctpI8sQRlugPxlohYtwS0MLixrK',
   substack: 'https://chrisgranger.substack.com',
   linkedin: 'https://www.linkedin.com/in/chris-granger-99280626/',
@@ -433,6 +434,7 @@ export default function App() {
           <div className="btn-group" style={{justifyContent:'center'}}>
             <a href={LINKS.blueprint} target="_blank" rel="noopener noreferrer" className="btn btn-shimmer btn-lg" data-hum-cta="">Try Blueprint Free</a>
             <a href="#pricing" onClick={(e) => openSignup(founderOn ? 'founder' : 'ops_monthly', e)} className="btn btn-secondary btn-lg" data-hum-cta="" style={{cursor:'pointer'}}>Start Free Trial <I.ArrowRight /></a>
+            <a href={LINKS.liveDemo} target="_blank" rel="noopener noreferrer" className="btn btn-secondary btn-lg" data-hum-cta="">Try the Live Demo</a>
           </div>
           <div className="hero-badges">
             <div className="hero-chip"><div className="dot"></div>4 Live.</div>
@@ -640,6 +642,7 @@ export default function App() {
           <div style={{display:'flex',gap:12,justifyContent:'center',flexWrap:'wrap'}}>
             <a href="#pricing" onClick={(e) => openSignup(founderOn ? 'founder' : 'ops_monthly', e)} className="btn btn-accent" style={{cursor:'pointer'}}>Start free trial <I.ArrowRight /></a>
             <a href={LINKS.blueprint} target="_blank" rel="noopener noreferrer" className="btn btn-white">Try Blueprint Free</a>
+            <a href={LINKS.liveDemo} target="_blank" rel="noopener noreferrer" className="btn btn-secondary">Try the Live Demo</a>
             <a href={LINKS.demo} target="_blank" rel="noopener noreferrer" className="btn btn-secondary">Schedule a Demo</a>
           </div>
         </div>
