@@ -35,6 +35,8 @@ const I = {
 }
 
 /* ─── Product films (public/videos/, scored). They start muted so autoplay works; "Sound on" unmutes. "tall" = 9:16 for phones. ─── */
+// Change this when a film is replaced: browsers keep these files for a day or more.
+const FILM_VERSION = '20261217'
 const FILMS = [
   { key: 'blueprint', label: 'Mortgage Blueprint', short: 'Blueprint', caption: 'Payment, cash to close, what you qualify for, what you can afford, the tax savings nobody tells you about, and PricePoint. Know before you buy.' },
   { key: 'ops', label: 'RealStack Ops', short: 'Ops', caption: 'Your whole book on one screen: live pipeline, one-click status updates, refi radar, and follow-up on autopilot.' },
@@ -123,9 +125,9 @@ function Showreel() {
         </div>
         <div id="reel-panel" role="tabpanel" aria-labelledby={`reel-tab-${active}`} className="animate delay-3">
           <div className={`reel-frame reel-${shape}`}>
-            <video key={src} ref={videoRef} poster={`${src}.jpg`} muted={muted} loop playsInline preload="metadata"
+            <video key={src} ref={videoRef} poster={`${src}.jpg?v=${FILM_VERSION}`} muted={muted} loop playsInline preload="metadata"
               aria-label={`${film.label} product film`} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onClick={toggle}>
-              <source src={`${src}.mp4`} type="video/mp4" />
+              <source src={`${src}.mp4?v=${FILM_VERSION}`} type="video/mp4" />
             </video>
             <div className="reel-controls">
               <button type="button" className="reel-toggle" onClick={toggleSound} aria-pressed={!muted} aria-label={muted ? 'Turn sound on' : 'Turn sound off'}>

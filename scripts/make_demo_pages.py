@@ -81,6 +81,9 @@ CSS = """
       footer { padding: 24px 16px; text-align: center; color: var(--text-muted); font-size: 0.8rem; }
       a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }"""
 
+# Change this when a film is replaced: browsers keep these files for a day or more.
+FILM_VERSION = '20261217'
+
 def page(key, p):
     e = html.escape
     url = f'https://www.realstack.app/demo/{key}'
@@ -105,17 +108,17 @@ def page(key, p):
     <meta property="og:description" content="{e(p['og'])}" />
     <meta property="og:type" content="video.other" />
     <meta property="og:url" content="{url}" />
-    <meta property="og:image" content="{url}/poster.jpg" />
+    <meta property="og:image" content="{url}/poster.jpg?v={FILM_VERSION}" />
     <meta property="og:image:width" content="1920" />
     <meta property="og:image:height" content="1080" />
-    <meta property="og:video" content="{url}/wide.mp4" />
+    <meta property="og:video" content="{url}/wide.mp4?v={FILM_VERSION}" />
     <meta property="og:video:type" content="video/mp4" />
     <meta property="og:video:width" content="1920" />
     <meta property="og:video:height" content="1080" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="{e(p['h1'])}" />
     <meta name="twitter:description" content="{e(p['og'])}" />
-    <meta name="twitter:image" content="{url}/poster.jpg" />
+    <meta name="twitter:image" content="{url}/poster.jpg?v={FILM_VERSION}" />
     <link rel="canonical" href="{url}" />
     <title>{e(p['title'])}</title>
     <link rel="stylesheet" href="/fonts/fonts.css" />
@@ -133,9 +136,9 @@ def page(key, p):
       <h1>{e(p['h1'])}</h1>
       <p class="sub">{e(p['sub'])}</p>
       <div class="player" data-film>
-        <video src="{base}/wide.mp4" poster="{base}/poster.jpg"
-          data-wide="{base}/wide.mp4" data-wide-poster="{base}/poster.jpg"
-          data-tall="{base}/tall.mp4" data-tall-poster="{base}/poster-tall.jpg"
+        <video src="{base}/wide.mp4?v={FILM_VERSION}" poster="{base}/poster.jpg?v={FILM_VERSION}"
+          data-wide="{base}/wide.mp4?v={FILM_VERSION}" data-wide-poster="{base}/poster.jpg?v={FILM_VERSION}"
+          data-tall="{base}/tall.mp4?v={FILM_VERSION}" data-tall-poster="{base}/poster-tall.jpg?v={FILM_VERSION}"
           controls muted loop playsinline preload="metadata" aria-label="{e(p['name'])} product film"></video>
       </div>
       <div class="ctas">
