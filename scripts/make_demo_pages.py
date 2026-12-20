@@ -2,7 +2,7 @@
 # Run from the repo root: python3 scripts/make_demo_pages.py .
 # Each folder also holds wide.mp4 / tall.mp4 (16:9 and 9:16, 1080p) and
 # poster.jpg / poster-tall.jpg; public/demo/demo.js picks the shape.
-import sys, html, json
+import sys, re, html, json
 ROOT = sys.argv[1]
 CAL = 'https://calendar.google.com/calendar/appointments/schedules/AcZssZ1-8azd5gDvrV_6Sy8_ws2wgYkiepiDuq7YQabFb65XXQYsLctpI8sQRlugPxlohYtwS0MLixrK'
 PAGES = {
@@ -81,8 +81,16 @@ CSS = """
       footer { padding: 24px 16px; text-align: center; color: var(--text-muted); font-size: 0.8rem; }
       a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }"""
 
-# Change this when a film is replaced: browsers keep these files for a day or more.
-FILM_VERSION = '20261217'
+# The cache-buster on every film and poster URL. One source: FILM_VERSION in
+# src/App.jsx (the home reel). Change it there when a film is replaced, then
+# re-run this script; the two can never drift.
+def film_version():
+    src = open(f'{ROOT}/src/App.jsx', encoding='utf-8').read()
+    m = re.search(r"^const FILM_VERSION = '(\d{8})'", src, re.M)
+    if not m:
+        sys.exit("make_demo_pages.py: could not find \"const FILM_VERSION = 'YYYYMMDD'\" in src/App.jsx")
+    return m.group(1)
+FILM_VERSION = film_version()
 
 def page(key, p):
     e = html.escape

@@ -36,6 +36,7 @@ const I = {
 
 /* ─── Product films (public/videos/, scored). They start muted so autoplay works; "Sound on" unmutes. "tall" = 9:16 for phones. ─── */
 // Change this when a film is replaced: browsers keep these files for a day or more.
+// scripts/make_demo_pages.py reads it from here too; re-run that script after changing it.
 const FILM_VERSION = '20261217'
 const FILMS = [
   { key: 'blueprint', label: 'Mortgage Blueprint', short: 'Blueprint', caption: 'Payment, cash to close, what you qualify for, what you can afford, the tax savings nobody tells you about, and PricePoint. Know before you buy.' },
