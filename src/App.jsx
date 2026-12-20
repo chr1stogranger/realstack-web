@@ -39,7 +39,7 @@ const I = {
 const FILM_VERSION = '20261217'
 const FILMS = [
   { key: 'blueprint', label: 'Mortgage Blueprint', short: 'Blueprint', caption: 'Payment, cash to close, what you qualify for, what you can afford, the tax savings nobody tells you about, and PricePoint. Know before you buy.' },
-  { key: 'ops', label: 'RealStack Ops', short: 'Ops', caption: 'Your whole book on one screen: live pipeline, one-click status updates, refi radar, and follow-up on autopilot.' },
+  { key: 'ops', label: 'RealStack Ops', short: 'Ops', caption: 'Your whole book on one screen: live pipeline, one-click status updates, Refi Hunter, and follow-up on autopilot.' },
   { key: 'together', label: 'Together', short: 'Together', caption: 'Clients plan in Blueprint. You run the deal in Ops. One platform.' },
 ]
 
