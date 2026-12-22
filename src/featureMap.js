@@ -11,7 +11,7 @@ export const MAP_PRODUCTS = [
     line: 'The mortgage CRM that runs your whole book, from first lead to years after closing.',
     features: [
       ['Live pipeline', 'Every file between setup and funding in one table, synced from your Arive account, with the files closing soon laid out on one line by closing date. Add rate locks, contingencies, signings and expiring documents to that line, with anything that runs out before closing in red. Each loan has a milestone timeline you can email to the borrower and agents, with contingency dates on a purchase. Enter the days to close and the milestone dates fill in for you to confirm.'],
-      ['Leads', 'Everyone not yet in contract, by stage and by last activity, each with a next step you can change. Text a lead from your own phone with a starter message already written, and log it to their conversation.'],
+      ['Leads', 'Everyone not yet in contract, by stage and by last activity, each with a next step you can change. Set a follow-up date and your Dashboard shows who is due today and who is overdue until you clear them, then asks when to follow up next. Text a lead from your own phone with a starter message already written, and log it to their conversation.'],
       ['Lender conditions', "The lender's condition list, read from the approval letter and tracked to clear-to-close."],
       ['Partners', 'Your real estate agents and other referral partners, with who sent you what.'],
       ['Email flows', 'Sequences you build once in a full email editor with headings, fonts, lists, links, buttons, emoji and a video card with a play button, sent on a schedule with a compliance footer and an unsubscribe link. See each email going out this week, read it as your client will, and approve or skip it before it sends.'],
@@ -29,10 +29,10 @@ export const MAP_PRODUCTS = [
     line: 'The calculator that shows every dollar, built for the conversation between you and your client.',
     features: [
       ['Monthly payment', 'Price, down payment and rate, with the payment broken out line by line. Watch it shift from interest to paying down the loan, year by year, and see what paying extra each month saves.'],
-      ['Rate options', 'A short list of rates side by side, with the points or credit on each and which one costs least for as long as you plan to keep the loan. Lock the rate sheet and your client can still switch between those rates and watch the payment and cash to close change.'],
+      ['Rate options', 'A short list of rates side by side, with the points or credit on each and which one costs least for as long as you plan to keep the loan. Lock the rate sheet and your client can still switch between those rates and watch the payment and cash to close change. On a purchase, add a lender rate sheet for each down payment, and the rates your client sees follow the down payment they pick.'],
       ['Closing costs', 'A cost sheet laid out like a Loan Estimate, ending in cash to close.'],
       ['Qualifying', 'Income, debts and assets answer one question: what can I qualify for?'],
-      ['Scenarios', 'Several scenarios for one buyer, compared side by side.'],
+      ['Scenarios', 'Several scenarios for one buyer, compared side by side, with the lowest payment and cash to close marked in green. Sort them by down payment, payment, cash to close, price, rate or five-year cost, and save or send the comparison as a one-page PDF.'],
       ['Planning tools', "Rent vs buy, seller net, investor, and tax savings. On a VA loan: how much entitlement is left, the most a veteran can borrow with $0 down, and VA's residual income test."],
       ['Down payment', "Put more down, or keep the money invested? See the market return it would take to come out ahead, with mortgage insurance, taxes and time counted, including the tax on selling investments to fund it. On a California purchase, pick a CalHFA conventional, FHA or VA loan and compare each of its down payment assistance options by rate, payment and cash to close, at CalHFA's posted rates, and see what is owed back after a sale."],
       ['Refinance', 'Does the rate drop enough, how long to break even, and does the loan pay off sooner. When the current loan is adjustable, see it at its next adjustments, and email the summaries of several scenarios at once.'],
