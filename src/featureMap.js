@@ -18,7 +18,7 @@ export const MAP_PRODUCTS = [
       ['Flyers', 'Compliant, co-branded flyers with a QR code that opens the numbers in Blueprint. Visitors can leave their name and a phone or email without signing in, and you see how many scans and leads each flyer brought.'],
       ['Email signatures', 'Build your signature and see which links in it get clicked.'],
       ['Refi Hunter', "Shows which past clients would save enough at today's rates to be worth a call, emails you when one reaches the rate you set, and watches anyone whose refinance doesn't make sense yet, with a date to check back in."],
-      ['After-closing emails', 'Review requests, refinance check-ins, birthdays and loan anniversaries drafted for you. Nothing sends without your click.'],
+      ['After-closing emails', 'Review requests, refinance check-ins, birthdays and home purchase anniversaries drafted for you. Nothing sends without your click.'],
       ['Commissions', 'Commission on every loan by month, including what each teammate is paid.'],
       ['Analytics', 'Volume, conversion, loan mix and referral sources for your book. See how many of your buyers are first-time, move-up, second home or investor, and zoom in on a map of the properties you financed, down to the city.'],
       ['Team', 'Add your assistants and processors, give each one a role, and email them an invite.'],
